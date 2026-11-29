@@ -12,6 +12,7 @@ const platforms = require('./lib/platforms');
 const store = require('./lib/store');
 const auth = require('./lib/auth');
 const passkey = require('./lib/passkey');
+const notify = require('./lib/notify');
 const mp4rotate = require('./lib/mp4rotate');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -197,15 +198,18 @@ async function runJob(job, media) {
         const saveTokens = (key, value) => { const t = store.getTokens(); t[target.clientId] = t[target.clientId] || {}; t[target.clientId][key] = value; store.saveTokens(t); };
         const result = await platforms.publish(target.platform, { settings: settingsNow(), clientTokens, saveTokens, media, update, warn: w => target.warnings.push(w) });
         update({ status: 'done', progress: 100, message: result.message || 'Posted', url: result.url || null });
+        notify.send(settingsNow(), 'live', { clientName: target.clientName, platform: target.platform, caption: (media.captions || {})[target.platform] || media.caption, url: result.url, note: result.note });
       } catch (e) {
         console.error(`[${target.clientName} / ${target.platform}]`, e.message);
         const net = /ENOTFOUND|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ECONNREFUSED|socket hang up/i.test(e.message || '');
         update({ status: 'error', message: net ? `Couldn't reach ${label[target.platform]} — check the internet connection and try again.` : (e.message || String(e)) });
+        notify.send(settingsNow(), 'failed', { clientName: target.clientName, platform: target.platform, caption: (media.captions || {})[target.platform] || media.caption, message: target.message });
       }
     }
   }));
   job.finished = Date.now();
   persistHistory(job);
+  if (job.targets.length > 1) notify.send(settingsNow(), 'summary', { targets: job.targets, caption: job.caption });
   setTimeout(() => liveJobs.delete(job.id), 3600e3);
 }
 
@@ -219,6 +223,7 @@ setInterval(() => {
     if (!store.getUsers().some(u => u.id === item.ownerId)) continue;
     try {
       const job = startJob(item.ownerId, item.payload, { scheduledFor: item.runAt });
+      notify.send(settingsNow(), 'scheduled', { targets: job.targets, caption: job.caption });
       if (Date.now() - item.runAt > 5 * 60 * 1000) job.targets.forEach(t => t.warnings.push('Posted late — the Hub was offline at the scheduled time.'));
     } catch (e) {
       const hist = store.getHistory();
@@ -462,6 +467,30 @@ async function handle(req, res) {
       const s = store.getSettings();
       const r = await checkUrl(s.redirectUri);
       s.relayChecked = r.ok; store.saveSettings(s);
+      return send(res, 200, r);
+    }
+    // ---- phone notifications ----
+    if (p === '/api/notify' && req.method === 'GET') {
+      if (!admin) return forbid();
+      return send(res, 200, notify.config(store.getSettings()));
+    }
+    if (p === '/api/notify' && req.method === 'POST') {
+      if (!admin) return forbid();
+      const b = await readJson(req);
+      const s = store.getSettings();
+      const n = notify.config(s);
+      if (b.newTopic || !n.topic) n.topic = notify.newTopic();
+      if (typeof b.enabled === 'boolean') n.enabled = b.enabled;
+      if (typeof b.hideCaptions === 'boolean') n.hideCaptions = b.hideCaptions;
+      if (b.server && /^https?:\/\/[^\s]+$/.test(b.server)) n.server = String(b.server).replace(/\/+$/, '');
+      if (b.events) for (const k of Object.keys(n.events)) if (typeof b.events[k] === 'boolean') n.events[k] = b.events[k];
+      s.notify = n; store.saveSettings(s);
+      return send(res, 200, n);
+    }
+    if (p === '/api/notify/test' && req.method === 'POST') {
+      if (!admin) return forbid();
+      const r = (await notify.send(store.getSettings(), 'test', {})) || { ok: false };
+      if (r.ok) { const s = store.getSettings(); s.notify = { ...notify.config(s), tested: true, enabled: true }; store.saveSettings(s); }
       return send(res, 200, r);
     }
     if (p === '/download/relay' && req.method === 'GET') {

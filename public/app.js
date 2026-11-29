@@ -916,8 +916,11 @@ $('#addClient').onclick = async () => {
 };
 
 // ================= setup wizard =================
-let settingsCache = null, openStep = null;
-async function loadSettingsIntoSetup() { settingsCache = await api('/api/settings').catch(() => null); renderSetup(); }
+let settingsCache = null, notifyCache = null, openStep = null;
+async function loadSettingsIntoSetup() {
+  [settingsCache, notifyCache] = await Promise.all([api('/api/settings').catch(() => null), api('/api/notify').catch(() => null)]);
+  renderSetup();
+}
 const copyRow = text => `<div class="copyrow"><code>${esc(text)}</code><button class="btn small" data-copy="${esc(text)}">${icon('copy','sm')}Copy</button></div>`;
 function stepsDef() {
   const s = settingsCache || { redirectUri: state.redirectUri || '', google:{}, tiktok:{}, meta:{} };
@@ -976,7 +979,39 @@ function stepsDef() {
         <li>Click <b>Connect</b> next to each platform and sign in with <b>that brand's</b> login (a private window helps if you're signed into another account).</li>
         <li>Go to <a href="#" data-goto="create">Create post</a>, post a test video, and you're done. 🎉</li>
       </ol>` },
+    notifyStep(),
   ];
+}
+function notifyStep() {
+  const n = notifyCache || { events:{} };
+  const ev = (k, lab) => `<label class="check"><input type="checkbox" data-nev="${k}" ${n.events[k] ? 'checked' : ''}> ${lab}</label>`;
+  return { id:'notify', title:'Get notifications on your iPhone', desc:'A ping for each post that goes live — which brand, which app, and when', done: !!(n.enabled && n.tested), body:`
+    <ol>
+      <li>On your iPhone, install the free <a href="https://apps.apple.com/app/id1625396347" target="_blank" rel="noopener"><b>ntfy</b> app</a> and allow notifications when it asks.</li>
+      <li>In ntfy, tap <b>+</b>, turn off “Use another server”, and type your private topic:${n.topic ? copyRow(n.topic) : '<div class="muted small">Click <b>Create my topic</b> below first.</div>'}</li>
+      <li>Click <b>Send a test</b>. When it shows up on your phone, you're set.</li>
+    </ol>
+    <div class="row" style="gap:8px">${n.topic ? `<button class="btn primary" id="nTest">${icon('send','sm')}Send a test</button>` : `<button class="btn primary" id="nCreate">Create my topic</button>`}
+      ${n.topic ? `<label class="check" style="margin-left:6px"><input type="checkbox" id="nOn" ${n.enabled ? 'checked' : ''}> Notifications on</label>` : ''}</div>
+    <div class="result" id="nResult">${n.tested ? `<span class="result ok">${icon('check','sm')} Working — test received</span>` : ''}</div>
+    ${n.topic ? `<div class="opts" style="margin-top:14px">${ev('live','When each post is fully live (per brand & app)')}${ev('failed','When something fails')}${ev('summary','Summary when a batch finishes')}${ev('scheduled','When a scheduled post starts')}
+      <label class="check"><input type="checkbox" id="nHide" ${n.hideCaptions ? 'checked' : ''}> Hide captions in notifications</label></div>
+      <p class="muted small" style="margin:12px 0 0">Your topic name works like a password — anyone who knows it could read these notifications, so keep it private. <a href="#" id="nNew">Make a new topic</a></p>` : ''}` };
+}
+async function saveNotify(patch) { notifyCache = await api('/api/notify', patch); renderSetup(); }
+function bindNotifyStep() {
+  const c = $('#nCreate'); if (c) c.onclick = () => saveNotify({ enabled: true });
+  const t = $('#nTest'); if (t) t.onclick = async () => {
+    t.disabled = true; t.lastChild.textContent = 'Sending…';
+    const r = await api('/api/notify/test', {}).catch(e => ({ ok:false, error:e.message }));
+    notifyCache = await api('/api/notify');
+    renderSetup();
+    $('#nResult').innerHTML = r.ok ? `<span class="result ok">${icon('check','sm')} Sent! Check your iPhone.</span>` : `<span class="result err">${icon('x','sm')} Couldn't send (${esc(r.error || r.status || 'no internet?')}).</span>`;
+  };
+  const on = $('#nOn'); if (on) on.onchange = () => saveNotify({ enabled: on.checked });
+  const h = $('#nHide'); if (h) h.onchange = () => saveNotify({ hideCaptions: h.checked });
+  $$('[data-nev]').forEach(x => x.onchange = () => saveNotify({ events: { [x.dataset.nev]: x.checked } }));
+  const nw = $('#nNew'); if (nw) nw.onclick = async e => { e.preventDefault(); if (await confirmBox('Make a new topic?', 'Your phone will need to subscribe to the new topic in the ntfy app.', 'Make new topic')) saveNotify({ newTopic: true }); };
 }
 function renderSetup() {
   const steps = stepsDef(), done = steps.filter(s => s.done).length;
@@ -994,6 +1029,7 @@ function renderSetup() {
   $$('#steps .sh').forEach(h => h.onclick = () => { const id = h.parentElement.dataset.step; openStep = openStep === id ? '' : id; renderSetup(); });
   $$('#steps [data-copy]').forEach(b => b.onclick = () => navigator.clipboard.writeText(b.dataset.copy).then(() => toast('Copied')).catch(() => toast('Select and copy it manually', 'info')));
   bindGoto($('#steps'));
+  bindNotifyStep();
   $$('#steps [data-save]').forEach(b => b.onclick = async () => {
     const g = b.dataset.save, body = {};
     if (g === 'google') body.google = { clientId: $('#sGId').value, clientSecret: $('#sGSec').value };

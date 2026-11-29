@@ -16,6 +16,7 @@
 - **Unlock with your fingerprint** (Windows Hello or Touch ID), with a PIN as the backup. The Hub only answers your own computer, and your keys and account logins are **encrypted** on disk.
 - **Calendar**: a month view of scheduled and published posts. Click any post to reschedule it, post it now, or cancel it.
 - **Light and dark mode**, a sidebar layout, and a phone-friendly view.
+- **iPhone notifications, free.** Get a push notification for each post as it goes **fully live** (which brand, which app, the time, with a tap-through link), when something fails, and a summary when a batch finishes. It uses the free **ntfy** app, so there's no developer license or App Store build. The Hub waits for YouTube and Facebook to finish processing before it says "live."
 - **Extras:** scheduling, caption templates, an emoji bar, a different caption per platform, Instagram collaborators, TikTok privacy and AI-content labels, YouTube category, visibility and tags. Your draft autosaves, and you get a **ding** when posts finish.
 
 | Platform previews | Hashtag rules |
@@ -101,7 +102,17 @@ When you connect a channel, Google will say *"Google hasn't verified this app."*
    Tip: if your browser is signed into a different account, sign out on the login page or use a private window.
 3. If one Facebook login manages several Pages, choose the right Page from the dropdown.
 
-## Step 9: Make posts public (submit the approvals)
+## Step 9: iPhone notifications (optional, free)
+1. On your iPhone, install the free **ntfy** app from the App Store and allow notifications.
+2. In the Hub, go to **Setup → Get notifications on your iPhone** and click **Create my topic**.
+3. In ntfy, tap **+** and type the topic name the Hub shows. It's private, like a password.
+4. Click **Send a test**. When it pops up on your phone, you're done.
+
+You'll get a notification for every post the Hub makes, whether you posted from your PC, your phone, or a schedule. Each one tells you which brand, which app, and when it went fully live, and tapping it opens the post. You choose which alerts you want: each post live, failures, batch summary, scheduled post starting. The Hub sends them from your PC, so it needs to be running.
+
+![Notifications setup](docs/preview-notifications.png)
+
+## Step 10: Make posts public (submit the approvals)
 - **YouTube:** submit the **YouTube API Services Audit and Quota Extension** form at support.google.com/youtube/contact/yt_api_form. Until it's approved, uploads are locked to **private**. You can also ask for more daily quota on the same form.
 - **TikTok:** in your TikTok app, click **Submit for review**. They want a short screen recording of the Hub posting a video. Until it's approved, posts arrive as **"Only me"**.
 - **Facebook & Instagram:** no review needed, as long as every client login is a **Tester** (step 7.3).
