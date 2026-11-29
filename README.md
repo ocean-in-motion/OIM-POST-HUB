@@ -13,12 +13,18 @@
 - **Hashtags that register.** It cleans up tags (removes spaces and symbols that break links) and follows each app's limits. Instagram allows 5, TikTok shows a 5 cap, and YouTube ignores *all* hashtags if there are more than 60. You can save hashtag sets for each client.
 - **Live previews** of how the post looks on TikTok, Instagram Reels, YouTube (Shorts or regular) and Facebook (Reel or feed post).
 - **Checks** that catch problems before you post: caption length, file size, video length, aspect ratio and hashtag limits.
-- **Scheduling, Queue and History**, with links to every live post.
-- **Extras:** caption templates, an emoji bar, a different caption per platform, Instagram collaborators, TikTok privacy and AI-content labels, YouTube category, visibility and tags. Your draft autosaves, and you get a **ding** when posts finish.
+- **Your own login** with a clean sign-in screen. Your keys and account logins are **encrypted** on disk.
+- **Calendar**: a month view of scheduled and published posts. Click any post to reschedule it, post it now, or cancel it.
+- **Light and dark mode**, a sidebar layout, and a phone-friendly view.
+- **Extras:** scheduling, caption templates, an emoji bar, a different caption per platform, Instagram collaborators, TikTok privacy and AI-content labels, YouTube category, visibility and tags. Your draft autosaves, and you get a **ding** when posts finish.
 
 | Platform previews | Hashtag rules |
 |---|---|
 | ![Previews](docs/preview-platforms.png) | ![Hashtags](docs/preview-hashtags.png) |
+
+| Calendar (dark mode) | Sign in |
+|---|---|
+| ![Calendar](docs/preview-dark-calendar.png) | ![Sign in](docs/preview-login.png) |
 
 ---
 
@@ -42,7 +48,13 @@ Plan on about an hour. Most of it is filling in forms on Google, TikTok and Meta
 - **Mac:** double-click **`Start Social Hub (Mac).command`**. The first time, right-click it and choose **Open**, then click Open again.
 - **Or** open a terminal in the folder and run `npm start`.
 
-Your browser opens to **http://localhost:5757**. Bookmark it. Keep the small black window open while you use the Hub, because closing it stops the Hub.
+Your browser opens to **http://localhost:5757**. Bookmark it.
+
+**The first time, you'll create your login** (name, email, password). After that you stay signed in for 30 days. Keep the small black window open while you use the Hub, because closing it stops the Hub.
+
+**Optional (Windows): start automatically.** Double-click **`Run at Startup (Windows).bat`** once. The Hub will then start quietly every time you sign in to Windows, so scheduled posts go out even if you forget to open it. Run the file again to turn this off.
+
+**Forgot your password?** Double-click **`Reset Password (Windows).bat`** (or the Mac version) in the Hub folder.
 
 ## Step 4: Put the login page on your website
 Google, TikTok and Meta need a secure **https** web address to send logins back to. This small page passes them to the Hub on your computer. It contains no passwords or keys.
@@ -96,14 +108,14 @@ When you connect a channel, Google will say *"Google hasn't verified this app."*
 
 # How to post
 
-1. **Create tab → Video:** drop in your video. Use **Rotate** if it's sideways, and **Post as** to force vertical or horizontal.
+1. **Create post → Video:** drop in your video. Use **Rotate** if it's sideways, and **Post as** to force vertical or horizontal.
 2. **Cover:** scrub to a frame and click **Use this frame**, or upload an image.
 3. **Caption:** write it once. Add emojis, insert a saved template, or customize the caption for one platform.
 4. **Hashtags:** type them and press Enter, paste a list, or click a saved set. The table shows exactly which tags each app will get. **Click a tag to move it to the front**, because the first ones win where there's a limit.
 5. **Where to post:** tap the platform icons for each client. Greyed-out icons aren't connected yet.
 6. **Preview & Checks** (right side): flip between the platform tabs and fix anything red.
 7. **When:** choose **Post now**, or **Schedule** and pick a date and time.
-8. Click **Post**. You'll see progress for each account and hear a ding when it's done. Links to the live posts appear in **Queue → History**.
+8. Click **Post**. You'll see progress for each account and hear a ding when it's done. Links to the live posts appear in the **Calendar**. Use its **List** view if you want a plain list.
 
 ### Cover rules (these come from each platform's API)
 | | Frame from video | Your own image |
@@ -122,7 +134,7 @@ When you connect a channel, Google will say *"Google hasn't verified this app."*
 | Facebook | No hard cap | All your tags are added |
 
 ### Scheduling
-Scheduled posts go out **from your computer**, so leave the Hub running and the computer awake at that time. If the Hub is closed, the post goes out as soon as you open it again and is marked "posted late."
+Scheduled posts go out **from your computer**, so the computer needs to be on and awake. Turning on **Run at Startup** keeps the Hub running in the background. If the Hub was off, the post goes out as soon as it starts again and is marked "posted late." To change a scheduled post, click it in the **Calendar**: you can pick a new time, post it now, or cancel it.
 
 ---
 
@@ -138,7 +150,8 @@ Scheduled posts go out **from your computer**, so leave the Hub running and the 
 - Keep files going to Instagram under 300 MB.
 
 ## Privacy & files
-- Everything private lives in the **`data/`** folder: your developer keys, client logins, schedule, history, and temporary video copies (deleted after 7 days). **`.gitignore` keeps `data/` off GitHub. Never upload it.**
+- Everything private lives in the **`data/`** folder: your login (password stored as a secure hash), your developer keys and client logins (**encrypted**), your schedule, your history, and temporary video copies (deleted after 7 days). **`.gitignore` keeps `data/` off GitHub. Never upload it.**
+- The encryption key is `data/secret.key`. If you move the Hub to another computer, copy the whole `data/` folder with it.
 - The Hub only listens on your own computer (`localhost`), so nobody else on your Wi-Fi can open it.
 - To move the Hub to another computer, copy the whole folder, including `data/`.
 
@@ -152,6 +165,9 @@ Scheduled posts go out **from your computer**, so leave the Hub running and the 
 | "Couldn't reach …" | Check your internet connection and try again |
 | Setup step 2 won't turn green | Open your Redirect URL in a browser. It should say "Finishing login…". Use the final address, including the trailing `/` |
 
-| Queue & history | Accounts |
+| Dark mode | Accounts |
 |---|---|
-| ![Queue](docs/preview-queue.png) | ![Accounts](docs/preview-accounts.png) |
+| ![Dark mode](docs/preview-dark-create.png) | ![Accounts](docs/preview-accounts.png) |
+
+## Why it runs on your computer (and is free)
+The Hub needs a running program to upload your videos. GitHub stores the code but can't run it, and free online hosts erase saved data whenever they restart. Running it on your own computer costs nothing, keeps your logins private, and sends videos straight from your computer to each platform at full quality. If you ever want it online (so it posts while your computer is off), it already supports that: set `PUBLIC_URL`, `HOST=0.0.0.0` and `SECRET_KEY` on a paid host with persistent storage.

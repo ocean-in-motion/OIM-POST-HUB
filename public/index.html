@@ -5,1335 +5,251 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OIM Social Hub</title>
 <link rel="icon" type="image/png" href="/favicon.png">
-<style>
-  :root{
-    --bg:#f4f8f9; --panel:#ffffff; --panel2:#f5f8fa; --line:#e3e9ee; --text:#14212b; --muted:#6b7a88;
-    --accent:#3DBCCA; --accent2:#2a9aa7; --accentSoft:rgba(61,188,202,.10); --accentLine:rgba(61,188,202,.35);
-    --ok:#0f9f6e; --warn:#b26a00; --err:#d93636; --r:16px;
-    --yt:#ff0033; --tt:#111; --fb:#1877f2; --ig:#e1306c;
-  }
-  *{box-sizing:border-box}
-  body{margin:0;font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
-  button,input,textarea,select{font:inherit;color:inherit}
-  a{color:var(--accent2)}
-  header{display:flex;align-items:center;gap:18px;padding:14px 28px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);z-index:10}
-  .logo{font-weight:800;letter-spacing:1.4px;font-size:16px;display:flex;align-items:center;gap:10px;white-space:nowrap}
-  .logo img{width:34px;height:34px;display:block}
-  nav{display:flex;gap:4px;background:var(--panel2);padding:4px;border-radius:12px;border:1px solid var(--line)}
-  nav button{background:none;border:0;padding:7px 14px;border-radius:9px;cursor:pointer;color:var(--muted);font-weight:600;display:flex;gap:6px;align-items:center}
-  nav button.on{background:#fff;color:var(--accent2);box-shadow:0 1px 3px rgba(20,33,43,.08)}
-  nav .pill{font-size:11px;background:var(--accent);color:#fff;border-radius:999px;padding:0 7px;line-height:18px}
-  .spacer{flex:1}
-  .btn{background:#fff;border:1px solid var(--line);padding:9px 14px;border-radius:10px;cursor:pointer;font-weight:600;transition:.15s;white-space:nowrap}
-  .btn:hover{border-color:var(--accent);color:var(--accent2)}
-  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-  .btn.primary:hover{background:var(--accent2);border-color:var(--accent2);color:#fff}
-  .btn.primary:disabled{opacity:.45;cursor:not-allowed}
-  .btn.small{padding:5px 10px;font-size:12.5px;border-radius:8px}
-  .btn.ghost{background:none;border-color:transparent}
-  .btn.ghost:hover{background:var(--accentSoft);border-color:transparent}
-  .btn.danger:hover{border-color:var(--err);color:var(--err)}
-  .iconbtn{width:34px;height:34px;padding:0;display:inline-grid;place-items:center;border-radius:9px}
-  main{max-width:1380px;margin:0 auto;padding:22px 28px 90px}
-  .layout{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:22px;align-items:start}
-  @media (max-width:1100px){.layout{grid-template-columns:1fr}}
-  .sticky{position:sticky;top:84px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;box-shadow:0 1px 2px rgba(20,33,43,.03),0 8px 24px rgba(20,33,43,.04)}
-  .card h3{margin:0 0 14px;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);display:flex;align-items:center;gap:8px}
-  .card h3 .n{width:22px;height:22px;border-radius:50%;background:var(--accentSoft);color:var(--accent2);display:grid;place-items:center;font-size:11px;letter-spacing:0}
-  .card h3 .right{margin-left:auto;text-transform:none;letter-spacing:0;font-size:12.5px}
-  .stack>*+*{margin-top:18px}
-  .two{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
-  .two>*{min-width:0}
-  @media (max-width:820px){.two{grid-template-columns:1fr}}
-  .muted{color:var(--muted)}
-  .small{font-size:12.5px}
-  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .hidden{display:none!important}
-  .drop{border:2px dashed #c9d6de;border-radius:14px;padding:46px 20px;text-align:center;cursor:pointer;transition:.15s;background:var(--panel2)}
-  .drop:hover,.drop.over{border-color:var(--accent);background:var(--accentSoft)}
-  .drop b{display:block;font-size:16px;margin-bottom:4px}
-  .drop .big{width:52px;height:52px;border-radius:14px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;margin:0 auto 10px;color:var(--accent2)}
-  .stage{background:#0d1418;border-radius:12px;display:flex;justify-content:center;align-items:center;height:400px;overflow:hidden;position:relative}
-  .rotbox{position:relative;max-width:100%;max-height:100%}
-  .rotbox>video,.rotbox>img{position:absolute;top:50%;left:50%;display:block}
-  .controls{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
-  .seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px}
-  .seg button{border:0;background:none;padding:5px 11px;border-radius:7px;cursor:pointer;color:var(--muted);font-weight:600;font-size:12.5px}
-  .seg button.on{background:#fff;color:var(--accent2);box-shadow:0 1px 3px rgba(20,33,43,.1)}
-  .chips{display:flex;flex-wrap:wrap;gap:6px}
-  .chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12.5px}
-  .chip.ok{border-color:rgba(15,159,110,.35);background:rgba(15,159,110,.06);color:var(--ok)}
-  .chip.warn{border-color:rgba(178,106,0,.35);background:rgba(178,106,0,.06);color:var(--warn)}
-  .tabs{display:flex;gap:6px;margin-bottom:12px}
-  .tabs button{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer;color:var(--muted);font-weight:600}
-  .tabs button.on{color:var(--accent2);border-color:var(--accent);background:var(--accentSoft)}
-  input[type=range]{width:100%;accent-color:var(--accent)}
-  .coverprev{display:flex;gap:14px;align-items:center;margin-top:12px;background:var(--panel2);border-radius:12px;padding:10px}
-  .coverprev img{height:96px;border-radius:8px;background:#000;object-fit:contain;max-width:170px}
-  label.f{display:block;font-weight:600;margin-bottom:6px;font-size:13px}
-  label.f .muted{font-weight:400}
-  input[type=text],input[type=password],input[type=datetime-local],textarea,select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
-  input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accentSoft);background:#fff}
-  textarea{min-height:140px;resize:vertical}
-  .toolbar{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:6px}
-  .emoji{border:0;background:none;font-size:17px;cursor:pointer;padding:2px 4px;border-radius:6px}
-  .emoji:hover{background:var(--accentSoft)}
-  .counts{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:12px}
-  .counts span.over{color:var(--err);font-weight:700}
-  /* hashtags */
-  .taginput{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 8px;min-height:46px;cursor:text}
-  .taginput:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accentSoft);background:#fff}
-  .taginput input{border:0;background:none;outline:none;flex:1;min-width:160px;padding:4px}
-  .tag{display:inline-flex;align-items:center;gap:4px;background:var(--accentSoft);border:1px solid var(--accentLine);color:var(--accent2);border-radius:999px;padding:3px 4px 3px 10px;font-weight:600;font-size:13px;cursor:pointer}
-  .tag .ix{font-size:10px;background:var(--accent);color:#fff;border-radius:999px;width:16px;height:16px;display:grid;place-items:center}
-  .tag button{border:0;background:none;color:inherit;cursor:pointer;padding:0 4px;font-size:14px;line-height:1}
-  .tag.bad{background:rgba(217,54,54,.07);border-color:rgba(217,54,54,.3);color:var(--err)}
-  .group{display:inline-flex;align-items:center;gap:2px;border:1px dashed var(--accentLine);border-radius:999px;padding:2px 4px 2px 10px;font-size:12.5px;cursor:pointer;color:var(--accent2);background:#fff}
-  .group button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px}
-  .tagplan{width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px}
-  .tagplan td{padding:7px 6px;border-top:1px solid var(--line);vertical-align:top}
-  .tagplan td:first-child{white-space:nowrap;font-weight:600;width:120px}
-  .tagplan .t{color:var(--accent2);font-weight:600;margin-right:6px}
-  .tagplan .x{color:var(--muted);text-decoration:line-through;margin-right:6px}
-  .tagplan .lim{white-space:nowrap;text-align:right;color:var(--muted);width:70px}
-  /* targets */
-  .targets{width:100%;border-collapse:separate;border-spacing:0 6px}
-  .targets th{font-size:12px;color:var(--muted);font-weight:600;text-align:center;padding:0 4px}
-  .targets th:first-child{text-align:left}
-  .targets td{background:var(--panel2);padding:8px;text-align:center}
-  .targets td:first-child{border-radius:10px 0 0 10px;text-align:left;font-weight:600}
-  .targets td:last-child{border-radius:0 10px 10px 0}
-  .dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:8px;vertical-align:middle}
-  .tog{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--muted);cursor:pointer;display:inline-grid;place-items:center;transition:.12s}
-  .tog.on{border-color:transparent;color:#fff}
-  .tog.on.youtube{background:var(--yt)}.tog.on.tiktok{background:#111;box-shadow:inset 0 0 0 2px #25f4ee}.tog.on.facebook{background:var(--fb)}.tog.on.instagram{background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af)}
-  .tog.off{opacity:.3}
-  .tog svg{width:18px;height:18px}
-  details{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
-  details+details{margin-top:8px}
-  summary{cursor:pointer;font-weight:600;display:flex;align-items:center;gap:8px}
-  summary .badge{width:22px;height:22px;border-radius:6px}
-  summary .badge svg{width:12px;height:12px}
-  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-  .check{display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer}
-  .check input{accent-color:var(--accent);width:16px;height:16px}
-  .postbar{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:16px;flex-wrap:wrap}
-  /* preview */
-  .ptabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--panel2);padding:4px;border-radius:12px;border:1px solid var(--line);margin-bottom:14px}
-  .ptabs button{border:0;background:none;padding:7px 4px;border-radius:9px;cursor:pointer;font-weight:600;font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:5px}
-  .ptabs button svg{width:14px;height:14px}
-  .ptabs button.on{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(20,33,43,.1)}
-  .phone{width:250px;height:500px;margin:0 auto;border-radius:34px;background:#000;border:7px solid #1d2329;position:relative;overflow:hidden;color:#fff;box-shadow:0 18px 40px rgba(20,33,43,.18)}
-  .phone .media{position:absolute;inset:0;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#000}
-  .phone .shade{position:absolute;left:0;right:0;bottom:0;height:55%;background:linear-gradient(transparent,rgba(0,0,0,.75))}
-  .phone .topbar{position:absolute;top:10px;left:0;right:0;text-align:center;font-weight:700;font-size:13px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
-  .phone .rail{position:absolute;right:8px;bottom:84px;display:flex;flex-direction:column;gap:14px;align-items:center;font-size:10px;font-weight:600}
-  .phone .rail div{display:flex;flex-direction:column;align-items:center;gap:2px}
-  .phone .rail svg{width:24px;height:24px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
-  .phone .meta{position:absolute;left:12px;right:52px;bottom:16px;font-size:12px;line-height:1.35;text-shadow:0 1px 2px rgba(0,0,0,.5)}
-  .phone .meta b{font-size:13px}
-  .phone .cap{margin-top:4px;word-break:break-word}
-  .phone .clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .phone .clamp1{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
-  .phone .ht{font-weight:700}
-  .phone .follow{border:1px solid rgba(255,255,255,.8);border-radius:7px;padding:1px 7px;font-size:11px;margin-left:6px}
-  .phone .av{width:26px;height:26px;border-radius:50%;background:var(--accent);display:inline-grid;place-items:center;font-weight:800;font-size:11px;vertical-align:middle;margin-right:6px;border:1.5px solid #fff}
-  .phone .music{margin-top:6px;font-size:11px;opacity:.9}
-  .desk{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;color:#0f0f0f;box-shadow:0 10px 30px rgba(20,33,43,.08)}
-  .desk .media{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center}
-  .desk .body{padding:10px 12px 14px;font-size:12.5px}
-  .desk .yttags{color:#065fd4;font-size:12px}
-  .desk .title{font-weight:700;font-size:14.5px;line-height:1.3;margin:2px 0 8px}
-  .desk .chan{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-  .desk .chan .av{width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:12px}
-  .desk .sub{background:#0f0f0f;color:#fff;border-radius:999px;padding:4px 12px;font-weight:600;font-size:12px;margin-left:auto}
-  .desk .descbox{background:#f2f2f2;border-radius:10px;padding:8px 10px;white-space:pre-wrap;word-break:break-word}
-  .desk .clamp3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-  .desk .ht{color:#065fd4}
-  .fbpost .head{display:flex;gap:8px;align-items:center;padding:12px}
-  .fbpost .head .av{width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800}
-  .fbpost .txt{padding:0 12px 10px;white-space:pre-wrap;word-break:break-word;font-size:13px}
-  .fbpost .ht{color:#1877f2;font-weight:600}
-  .fbpost .acts{display:flex;justify-content:space-around;border-top:1px solid #e4e6eb;padding:8px;color:#65676b;font-weight:600;font-size:12.5px}
-  .pv-media{position:absolute;top:50%;left:50%}
-  .pv-note{text-align:center;margin-top:10px;font-size:12px}
-  .checks{list-style:none;margin:0;padding:0}
-  .checks li{display:flex;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:12.5px;align-items:flex-start}
-  .checks li:first-child{border-top:0}
-  .checks .ic{width:18px;height:18px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;color:#fff;font-weight:800;margin-top:1px}
-  .ic.ok{background:var(--ok)} .ic.warn{background:#e0a100} .ic.err{background:var(--err)} .ic.info{background:#9fb0bd}
-  .checks .p{font-weight:700;margin-right:4px}
-  /* modal */
-  .overlay{position:fixed;inset:0;background:rgba(20,33,43,.35);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:30;padding:20px}
-  .overlay.show{display:flex}
-  .modal{background:#fff;border:1px solid var(--line);border-radius:20px;width:min(720px,100%);max-height:90vh;overflow:auto;padding:24px;box-shadow:0 20px 60px rgba(20,33,43,.2)}
-  .modal h2{margin:0 0 4px}
-  .job{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px}
-  .job .top{display:flex;align-items:center;gap:10px}
-  .job .top b{flex:1}
-  .bar{height:6px;background:#e6edf1;border-radius:6px;overflow:hidden;margin-top:8px}
-  .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .4s}
-  .job.done .bar i{background:var(--ok)} .job.error .bar i{background:var(--err)}
-  .st{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:#fff;border:1px solid var(--line);text-transform:capitalize}
-  .st.done{color:var(--ok)} .st.error{color:var(--err)} .st.processing,.st.uploading{color:var(--accent2)} .st.scheduled{color:#6d5bd0}
-  .warnline{color:var(--warn);font-size:12.5px;margin-top:6px}
-  .badge{width:30px;height:30px;border-radius:8px;display:inline-grid;place-items:center;color:#fff;flex:none}
-  .badge svg{width:16px;height:16px}
-  .b-youtube{background:var(--yt)}.b-tiktok{background:#111;box-shadow:inset 0 0 0 1.5px #25f4ee}.b-facebook{background:var(--fb)}.b-instagram{background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af)}
-  /* accounts */
-  .acct{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px}
-  .conn{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
-  .conn .name{flex:1;min-width:0}
-  .conn .name small{display:block;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .note{background:var(--accentSoft);border:1px solid var(--accentLine);border-radius:12px;padding:12px 14px;font-size:13px}
-  .note.warn{background:#fff8ec;border-color:#f1d29b}
-  code{background:#eef3f6;padding:2px 6px;border-radius:6px;font-size:12.5px}
-  /* setup wizard */
-  .hero{background:linear-gradient(135deg,#3DBCCA,#2a9aa7);color:#fff;border-radius:20px;padding:26px 28px;display:flex;align-items:center;gap:24px;margin-bottom:20px;box-shadow:0 14px 40px rgba(42,154,167,.25)}
-  .hero h2{margin:0 0 4px;font-size:24px}
-  .hero p{margin:0;opacity:.92}
-  .ring{width:92px;height:92px;flex:none;position:relative}
-  .ring svg{transform:rotate(-90deg)}
-  .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:20px}
-  .step{background:#fff;border:1px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden;transition:.2s}
-  .step.open{box-shadow:0 10px 30px rgba(20,33,43,.07);border-color:var(--accentLine)}
-  .step .sh{display:flex;align-items:center;gap:14px;padding:16px 18px;cursor:pointer}
-  .step .num{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:800;color:var(--muted);flex:none}
-  .step.done .num{background:var(--accent);border-color:var(--accent);color:#fff}
-  .step .sh h4{margin:0;font-size:15px}
-  .step .sh p{margin:0;font-size:12.5px;color:var(--muted)}
-  .step .status{margin-left:auto;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--panel2);color:var(--muted);white-space:nowrap}
-  .step.done .status{background:rgba(15,159,110,.1);color:var(--ok)}
-  .step .sb{display:none;padding:0 18px 20px 66px}
-  .step.open .sb{display:block}
-  .step ol{margin:0 0 14px;padding-left:18px}
-  .step ol li{margin-bottom:7px}
-  .copyrow{display:flex;gap:8px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px 6px 6px 12px;margin:8px 0}
-  .copyrow code{background:none;padding:0;flex:1;overflow:auto;white-space:nowrap}
-  .result{margin-top:10px;font-size:13px;font-weight:600}
-  .result.ok{color:var(--ok)} .result.err{color:var(--err)}
-  /* queue */
-  .qitem{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--line)}
-  .qitem:first-child{border-top:0}
-  .qitem .when{width:120px;flex:none;font-weight:700;font-size:13px}
-  .qitem .when small{display:block;color:var(--muted);font-weight:500}
-  .qitem .what{flex:1;min-width:0}
-  .qitem .cap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-  .qitem img{width:44px;height:66px;object-fit:cover;border-radius:6px;background:#000;flex:none}
-  .tp{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:2px 9px 2px 3px;font-size:12px;margin:5px 5px 0 0;background:#fff}
-  .tp .badge{width:18px;height:18px;border-radius:50%}
-  .tp .badge svg{width:10px;height:10px}
-  .tp.done{border-color:rgba(15,159,110,.35)} .tp.error{border-color:rgba(217,54,54,.4);color:var(--err)}
-  .empty{text-align:center;padding:30px;color:var(--muted)}
-  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#14212b;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;z-index:40;font-weight:600;pointer-events:none}
-  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-</style>
+<link rel="stylesheet" href="/app.css">
 </head>
 <body>
-<header>
-  <div class="logo"><img src="/logo.png" alt=""> OIM SOCIAL HUB</div>
-  <nav>
-    <button data-view="create" class="on">Create</button>
-    <button data-view="queue">Queue <span class="pill hidden" id="qCount"></span></button>
-    <button data-view="accounts">Accounts</button>
-    <button data-view="setup">Setup <span class="pill hidden" id="setupPill"></span></button>
-  </nav>
-  <div class="spacer"></div>
-  <span class="muted small" id="draftNote"></span>
-</header>
+<div class="app">
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="side">
+    <div class="brand"><img src="/logo.png" alt=""> OIM SOCIAL HUB</div>
+    <div class="navlist" id="nav">
+      <button data-view="create" class="on"><i data-i="send"></i>Create post</button>
+      <button data-view="calendar"><i data-i="calendar"></i>Calendar <span class="pill hidden" data-qcount></span></button>
+      <button data-view="accounts"><i data-i="link"></i><span data-acctlabel>Accounts</span></button>
+      <button data-view="setup"><i data-i="sliders"></i>Setup <span class="pill hidden" data-setuppill></span></button>
+    </div>
+    <div class="sidefoot">
+      <button class="themebtn" id="themeBtn"><i data-i="moon"></i><span>Dark mode</span></button>
+      <div class="me" id="meBtn">
+        <div class="avatar" id="meAv">O</div>
+        <div class="who"><b id="meName">—</b><small id="meRole"></small></div>
+        <i data-i="chevUp" class="muted"></i>
+        <div class="menu hidden" id="meMenu">
+          <button id="pwBtn"><i data-i="key"></i>Change password</button>
+          <button id="themeBtn2"><i data-i="moon"></i>Toggle dark mode</button>
+          <button id="logoutBtn"><i data-i="logout"></i>Sign out</button>
+        </div>
+      </div>
+    </div>
+  </aside>
 
-<main>
-<!-- ======================= CREATE ======================= -->
-<section id="view-create">
-  <div class="layout">
-    <div class="stack">
-      <div class="two">
-        <div class="card">
-          <h3><span class="n">1</span> Video <span class="right muted" id="vidName"></span></h3>
-          <div class="drop" id="drop">
-            <div class="big"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></div>
-            <b>Drop your video here</b>
-            <span class="muted">or click to choose · MP4 or MOV · posted as your original file, never re-compressed</span>
-            <input type="file" id="videoInput" accept="video/*" hidden>
-          </div>
-          <div id="playerWrap" class="hidden">
-            <div class="stage" id="stage"><div class="rotbox" id="rotbox"><video id="video" playsinline preload="auto" muted></video></div></div>
-            <div class="controls">
-              <button class="btn small iconbtn" id="playBtn" title="Play / pause">▶</button>
-              <button class="btn small iconbtn" id="muteBtn" title="Sound">🔇</button>
-              <div class="spacer"></div>
-              <button class="btn small" id="rotL" title="Rotate left">⟲ Rotate</button>
-              <button class="btn small" id="rotR" title="Rotate right">Rotate ⟳</button>
-            </div>
-            <div class="controls">
-              <span class="small muted">Post as</span>
-              <div class="seg" id="postAs">
-                <button data-v="auto" class="on">Auto</button>
-                <button data-v="vertical">Vertical 9:16</button>
-                <button data-v="horizontal">Horizontal 16:9</button>
+  <main>
+  <div class="wrap">
+    <div class="mobiletop"><img src="/logo.png" alt=""> OIM SOCIAL HUB<span class="spacer"></span><button class="btn small ghost" id="mLogout"><i data-i="logout"></i></button></div>
+
+    <!-- ================= CREATE ================= -->
+    <section id="view-create">
+      <div class="pagehead"><div><h1>Create a post</h1><p>One upload, every platform, original quality.</p></div><span class="spacer"></span><span class="muted small" id="draftNote"></span></div>
+      <div class="layout">
+        <div class="stack">
+          <div class="two">
+            <div class="card">
+              <h3><span class="n">1</span> Video <span class="right muted" id="vidName"></span></h3>
+              <div class="drop" id="drop">
+                <div class="big"><i data-i="upload"></i></div>
+                <b>Drop your video here</b>
+                <span class="muted small">or click to choose · MP4 or MOV · posted as your original file, never re-compressed</span>
+                <input type="file" id="videoInput" accept="video/*" hidden>
+              </div>
+              <div id="playerWrap" class="hidden">
+                <div class="stage" id="stage"><div class="rotbox" id="rotbox"><video id="video" playsinline preload="auto" muted></video></div><div class="playover"><span><i data-i="play"></i></span></div></div>
+                <div class="controls">
+                  <button class="btn small icon" id="playBtn" title="Play / pause"><i data-i="play"></i></button>
+                  <button class="btn small icon" id="muteBtn" title="Sound"><i data-i="mute"></i></button>
+                  <span class="spacer"></span>
+                  <button class="btn small" id="rotL" title="Rotate left"><i data-i="rotL"></i>Rotate</button>
+                  <button class="btn small" id="rotR" title="Rotate right">Rotate<i data-i="rotR"></i></button>
+                </div>
+                <div class="controls">
+                  <span class="small muted">Post as</span>
+                  <div class="seg" id="postAs"><button data-v="auto" class="on">Auto</button><button data-v="vertical">Vertical 9:16</button><button data-v="horizontal">Horizontal 16:9</button></div>
+                </div>
+                <div class="chips" id="fileinfo" style="margin-top:12px"></div>
+                <div class="small muted" id="uplStatus" style="margin-top:8px"></div>
+                <button class="btn small ghost" id="changeVideo" style="margin-top:6px;padding-left:0"><i data-i="film"></i>Change video</button>
               </div>
             </div>
-            <div class="chips" id="fileinfo" style="margin-top:10px"></div>
-            <div class="small muted" id="uplStatus" style="margin-top:6px"></div>
-            <button class="btn small ghost" id="changeVideo" style="margin-top:6px">Change video</button>
+
+            <div class="card">
+              <h3><span class="n">2</span> Cover</h3>
+              <div class="tabs"><button data-cover="frame" class="on"><i data-i="film" class="sm"></i>Pick a frame</button><button data-cover="image"><i data-i="image" class="sm"></i>Upload image</button></div>
+              <div id="cover-frame">
+                <input type="range" id="scrub" min="0" max="0" step="0.01" value="0" disabled>
+                <div class="row" style="margin-top:8px">
+                  <span class="muted small" id="scrubTime">0:00.0</span><span class="spacer"></span>
+                  <input type="text" id="manualTime" placeholder="or seconds, e.g. 3.5" style="width:150px;padding:7px 10px">
+                  <button class="btn small primary" id="useFrame" disabled>Use this frame</button>
+                </div>
+              </div>
+              <div id="cover-image" class="hidden">
+                <div class="drop" id="coverDrop" style="padding:22px"><b style="font-size:14px">Drop a cover image</b><span class="muted small">JPG or PNG · used on YouTube &amp; Facebook</span><input type="file" id="coverInput" accept="image/*" hidden></div>
+                <p class="muted small" style="margin:10px 0 0">TikTok &amp; Instagram only accept a frame from the video, so they'll use the frame picked in the other tab.</p>
+              </div>
+              <div class="coverprev hidden" id="coverPrev">
+                <img id="coverImg" alt="Cover preview">
+                <div><div id="coverDesc" style="font-weight:600"></div><div class="muted small" id="coverSub"></div><button class="btn small ghost danger" id="clearCover" style="margin-top:6px;padding-left:0"><i data-i="x" class="sm"></i>Remove cover</button></div>
+              </div>
+              <p class="muted small" id="coverHint" style="margin:12px 0 0">No cover chosen — each app will use its default frame.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3><span class="n">3</span> Caption
+              <span class="right row" style="gap:6px"><select id="tplSelect" style="width:auto;padding:6px 8px;font-size:12.5px"><option value="">Insert template…</option></select><button class="btn small ghost" id="saveTpl">Save as template</button></span>
+            </h3>
+            <label class="f" for="title">Title <span class="muted">(YouTube &amp; Facebook · blank = first line of caption)</span></label>
+            <input type="text" id="title" maxlength="100" placeholder="Video title">
+            <div style="height:12px"></div>
+            <label class="f" for="caption">Caption <span class="muted">(hashtags go in the next box)</span></label>
+            <textarea id="caption" placeholder="Write it once — it goes to every platform."></textarea>
+            <div class="toolbar" id="emojis"></div>
+            <div class="counts" id="counts"></div>
+            <label class="check" style="margin-top:10px"><input type="checkbox" id="perPlatform"> Customize the caption for specific platforms</label>
+            <div id="perPlatformBox" class="hidden" style="margin-top:6px"></div>
+          </div>
+
+          <div class="card">
+            <h3><span class="n">4</span> Hashtags <span class="right muted">Click a tag to move it first — the first ones win where there's a limit</span></h3>
+            <div class="taginput" id="tagBox"><input id="tagInput" placeholder="Type a hashtag and press Enter, or paste a list"></div>
+            <div class="row" style="margin-top:10px;gap:6px" id="groups"></div>
+            <div class="row" style="margin-top:12px">
+              <span class="small muted">Add hashtags to:</span>
+              <label class="check"><input type="checkbox" class="tagOn" data-p="youtube" checked> YouTube</label>
+              <label class="check"><input type="checkbox" class="tagOn" data-p="tiktok" checked> TikTok</label>
+              <label class="check"><input type="checkbox" class="tagOn" data-p="instagram" checked> Instagram</label>
+              <label class="check"><input type="checkbox" class="tagOn" data-p="facebook" checked> Facebook</label>
+            </div>
+            <table class="tagplan" id="tagPlan"></table>
+          </div>
+
+          <div class="card">
+            <h3><span class="n">5</span> Where to post</h3>
+            <div id="targetsWrap"></div>
+            <div style="margin-top:14px">
+              <details><summary><span class="badge xs b-youtube" data-ic="youtube"></span>YouTube options<i data-i="chevDown" class="chev"></i></summary>
+                <div class="opts">
+                  <div><label class="f">Visibility</label><select id="ytPrivacy"><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select></div>
+                  <div><label class="f">Category</label><select id="ytCat"><option value="22">People &amp; Blogs</option><option value="24">Entertainment</option><option value="10">Music</option><option value="26">Howto &amp; Style</option><option value="2">Autos &amp; Vehicles</option><option value="17">Sports</option><option value="27">Education</option><option value="28">Science &amp; Tech</option><option value="19">Travel &amp; Events</option></select></div>
+                  <label class="check"><input type="checkbox" id="ytShorts" checked> Add #Shorts to vertical videos</label>
+                  <label class="check"><input type="checkbox" id="ytTags" checked> Also use hashtags as YouTube tags</label>
+                  <label class="check"><input type="checkbox" id="ytNotify" checked> Notify subscribers</label>
+                  <label class="check"><input type="checkbox" id="ytKids"> Made for kids</label>
+                </div>
+              </details>
+              <details><summary><span class="badge xs b-tiktok" data-ic="tiktok"></span>TikTok options<i data-i="chevDown" class="chev"></i></summary>
+                <div class="opts">
+                  <div><label class="f">Who can view</label><select id="ttPrivacy"><option value="PUBLIC_TO_EVERYONE">Everyone</option><option value="MUTUAL_FOLLOW_FRIENDS">Friends</option><option value="FOLLOWER_OF_CREATOR">Followers</option><option value="SELF_ONLY">Only me</option></select></div><div></div>
+                  <label class="check"><input type="checkbox" id="ttNoComment"> Turn off comments</label>
+                  <label class="check"><input type="checkbox" id="ttNoDuet"> Turn off Duet</label>
+                  <label class="check"><input type="checkbox" id="ttNoStitch"> Turn off Stitch</label>
+                  <label class="check"><input type="checkbox" id="ttAI"> AI-generated content label</label>
+                  <label class="check"><input type="checkbox" id="ttBrandOrganic"> Promotes your own business</label>
+                  <label class="check"><input type="checkbox" id="ttBrandContent"> Paid partnership</label>
+                </div>
+              </details>
+              <details><summary><span class="badge xs b-instagram" data-ic="instagram"></span>Instagram options<i data-i="chevDown" class="chev"></i></summary>
+                <div class="opts">
+                  <label class="check"><input type="checkbox" id="igFeed" checked> Also show the Reel in the main feed</label><div></div>
+                  <div style="grid-column:1/-1"><label class="f">Collaborators <span class="muted">(up to 3 usernames, comma-separated — they get an invite)</span></label><input type="text" id="igCollab" placeholder="username1, username2"></div>
+                </div>
+              </details>
+              <details><summary><span class="badge xs b-facebook" data-ic="facebook"></span>Facebook options<i data-i="chevDown" class="chev"></i></summary>
+                <p class="small muted" style="margin:10px 0 0">Vertical videos up to 90 seconds post as <b>Reels</b>; horizontal or longer videos post as regular <b>video posts</b>. Change this with “Post as” under the video.</p>
+              </details>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3><span class="n">6</span> When</h3>
+            <div class="row">
+              <div class="seg" id="whenSeg"><button data-v="now" class="on"><i data-i="send" class="sm"></i>Post now</button><button data-v="later"><i data-i="clock" class="sm"></i>Schedule</button></div>
+              <input type="datetime-local" id="schedAt" class="hidden" style="width:240px">
+            </div>
+            <p class="muted small hidden" id="schedNote" style="margin:8px 0 0"></p>
+            <div class="postbar">
+              <span class="muted" id="postHint">Add a video to get started.</span>
+              <button class="btn primary lg" id="postBtn" disabled><i data-i="send"></i><span>Post now</span></button>
+            </div>
           </div>
         </div>
 
-        <div class="card">
-          <h3><span class="n">2</span> Cover</h3>
-          <div class="tabs">
-            <button data-cover="frame" class="on">Pick a frame</button>
-            <button data-cover="image">Upload image</button>
+        <div class="stack sticky">
+          <div class="card">
+            <h3><i data-i="eye" class="sm"></i>Preview <span class="right"><select id="pvClient" style="width:auto;padding:4px 8px;font-size:12px"></select></span></h3>
+            <div class="ptabs" id="ptabs"></div>
+            <div id="previewBox"></div>
+            <div class="pv-note muted" id="pvNote"></div>
           </div>
-          <div id="cover-frame">
-            <input type="range" id="scrub" min="0" max="0" step="0.01" value="0" disabled>
-            <div class="row" style="margin-top:8px">
-              <span class="muted small" id="scrubTime">0:00.0</span>
-              <div class="spacer"></div>
-              <input type="text" id="manualTime" placeholder="or seconds, e.g. 3.5" style="width:150px;padding:7px 10px">
-              <button class="btn small primary" id="useFrame" disabled>Use this frame</button>
-            </div>
-          </div>
-          <div id="cover-image" class="hidden">
-            <div class="drop" id="coverDrop" style="padding:22px">
-              <b style="font-size:14px">Drop a cover image</b>
-              <span class="muted small">JPG or PNG · used on YouTube &amp; Facebook</span>
-              <input type="file" id="coverInput" accept="image/*" hidden>
-            </div>
-            <p class="muted small" style="margin:10px 0 0">TikTok &amp; Instagram only accept a frame from the video, so they'll use the frame picked in the other tab.</p>
-          </div>
-          <div class="coverprev hidden" id="coverPrev">
-            <img id="coverImg" alt="Cover preview">
-            <div>
-              <div id="coverDesc" style="font-weight:600"></div>
-              <div class="muted small" id="coverSub"></div>
-              <button class="btn small ghost danger" id="clearCover" style="margin-top:6px;padding-left:0">Remove cover</button>
-            </div>
-          </div>
-          <p class="muted small" id="coverHint" style="margin:12px 0 0">No cover chosen — each app will use its default frame.</p>
+          <div class="card"><h3><i data-i="shield" class="sm"></i>Checks <span class="right muted" id="checkSum"></span></h3><ul class="checks" id="checks"></ul></div>
         </div>
       </div>
+    </section>
 
-      <div class="card">
-        <h3><span class="n">3</span> Caption
-          <span class="right row" style="gap:6px">
-            <select id="tplSelect" style="width:auto;padding:5px 8px;font-size:12.5px"><option value="">Insert template…</option></select>
-            <button class="btn small ghost" id="saveTpl">Save as template</button>
-          </span>
-        </h3>
-        <label class="f" for="title">Title <span class="muted">(YouTube &amp; Facebook · blank = first line of caption)</span></label>
-        <input type="text" id="title" maxlength="100" placeholder="Video title">
-        <div style="height:12px"></div>
-        <label class="f" for="caption">Caption <span class="muted">(hashtags go in the next box)</span></label>
-        <textarea id="caption" placeholder="Write it once — it goes to every platform."></textarea>
-        <div class="toolbar" id="emojis"></div>
-        <div class="counts" id="counts"></div>
-        <label class="check" style="margin-top:10px"><input type="checkbox" id="perPlatform"> Customize the caption for specific platforms</label>
-        <div id="perPlatformBox" class="hidden" style="margin-top:6px"></div>
+    <!-- ================= CALENDAR ================= -->
+    <section id="view-calendar" class="hidden">
+      <div class="pagehead"><div><h1>Calendar</h1><p>Scheduled and published posts at a glance.</p></div><span class="spacer"></span>
+        <div class="seg" id="calMode"><button data-v="month" class="on"><i data-i="calendar" class="sm"></i>Month</button><button data-v="list"><i data-i="list" class="sm"></i>List</button></div>
       </div>
+      <div id="calMonth" class="card">
+        <div class="calhead">
+          <button class="btn small icon" id="calPrev"><i data-i="chevL"></i></button>
+          <h2 id="calTitle"></h2>
+          <button class="btn small icon" id="calNext"><i data-i="chevR"></i></button>
+          <button class="btn small" id="calToday">Today</button>
+          <div class="legend"><span><i style="background:var(--sched)"></i>Scheduled</span><span><i style="background:var(--ok)"></i>Posted</span><span><i style="background:var(--err)"></i>Needs attention</span></div>
+        </div>
+        <div class="cal" id="cal"></div>
+      </div>
+      <div id="calList" class="two hidden">
+        <div class="card"><h3>Scheduled</h3><div id="schedList"></div></div>
+        <div class="card"><h3>History <span class="right"><button class="btn small ghost" id="clearHist">Clear</button></span></h3><div id="histList"></div></div>
+      </div>
+    </section>
 
-      <div class="card">
-        <h3><span class="n">4</span> Hashtags <span class="right muted">Click a tag to move it first — the first ones win where there's a limit</span></h3>
-        <div class="taginput" id="tagBox"><input id="tagInput" placeholder="Type a hashtag and press Enter, or paste a list"></div>
-        <div class="row" style="margin-top:10px;gap:6px" id="groups"></div>
-        <div class="row" style="margin-top:10px">
-          <span class="small muted">Add hashtags to:</span>
-          <label class="check"><input type="checkbox" class="tagOn" data-p="youtube" checked> YouTube</label>
-          <label class="check"><input type="checkbox" class="tagOn" data-p="tiktok" checked> TikTok</label>
-          <label class="check"><input type="checkbox" class="tagOn" data-p="instagram" checked> Instagram</label>
-          <label class="check"><input type="checkbox" class="tagOn" data-p="facebook" checked> Facebook</label>
-        </div>
-        <table class="tagplan" id="tagPlan"></table>
-      </div>
+    <!-- ================= ACCOUNTS ================= -->
+    <section id="view-accounts" class="hidden">
+      <div class="pagehead"><div><h1 data-acctlabel>Accounts</h1><p id="acctSub">Connect each brand's social accounts. Connect opens the platform's real sign-in page.</p></div><span class="spacer"></span><button class="btn primary" id="addClient"><i data-i="plus"></i>Add client</button></div>
+      <div id="setupNote"></div>
+      <div class="acct" id="acctList"></div>
+    </section>
 
-      <div class="card">
-        <h3><span class="n">5</span> Where to post</h3>
-        <table class="targets" id="targets"></table>
-        <div class="row" style="margin-top:4px;gap:6px">
-          <button class="btn small ghost" id="selAll">Select all connected</button>
-          <button class="btn small ghost" id="selNone">Clear</button>
-        </div>
-        <div style="margin-top:14px">
-          <details><summary><span class="badge b-youtube" data-ic="youtube"></span>YouTube options</summary>
-            <div class="opts">
-              <div><label class="f">Visibility</label><select id="ytPrivacy"><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select></div>
-              <div><label class="f">Category</label><select id="ytCat"><option value="22">People &amp; Blogs</option><option value="24">Entertainment</option><option value="10">Music</option><option value="26">Howto &amp; Style</option><option value="2">Autos &amp; Vehicles</option><option value="17">Sports</option><option value="27">Education</option><option value="28">Science &amp; Tech</option><option value="19">Travel &amp; Events</option></select></div>
-              <label class="check"><input type="checkbox" id="ytShorts" checked> Add #Shorts to vertical videos</label>
-              <label class="check"><input type="checkbox" id="ytTags" checked> Also use hashtags as YouTube tags</label>
-              <label class="check"><input type="checkbox" id="ytNotify" checked> Notify subscribers</label>
-              <label class="check"><input type="checkbox" id="ytKids"> Made for kids</label>
-            </div>
-          </details>
-          <details><summary><span class="badge b-tiktok" data-ic="tiktok"></span>TikTok options</summary>
-            <div class="opts">
-              <div><label class="f">Who can view</label><select id="ttPrivacy"><option value="PUBLIC_TO_EVERYONE">Everyone</option><option value="MUTUAL_FOLLOW_FRIENDS">Friends</option><option value="FOLLOWER_OF_CREATOR">Followers</option><option value="SELF_ONLY">Only me</option></select></div>
-              <div></div>
-              <label class="check"><input type="checkbox" id="ttNoComment"> Turn off comments</label>
-              <label class="check"><input type="checkbox" id="ttNoDuet"> Turn off Duet</label>
-              <label class="check"><input type="checkbox" id="ttNoStitch"> Turn off Stitch</label>
-              <label class="check"><input type="checkbox" id="ttAI"> AI-generated content label</label>
-              <label class="check"><input type="checkbox" id="ttBrandOrganic"> Promotes the client's own business</label>
-              <label class="check"><input type="checkbox" id="ttBrandContent"> Paid partnership</label>
-            </div>
-          </details>
-          <details><summary><span class="badge b-instagram" data-ic="instagram"></span>Instagram options</summary>
-            <div class="opts">
-              <label class="check"><input type="checkbox" id="igFeed" checked> Also show the Reel in the main feed</label>
-              <div></div>
-              <div style="grid-column:1/-1"><label class="f">Collaborators <span class="muted">(up to 3 usernames, comma-separated — they get an invite)</span></label><input type="text" id="igCollab" placeholder="username1, username2"></div>
-            </div>
-          </details>
-          <details><summary><span class="badge b-facebook" data-ic="facebook"></span>Facebook options</summary>
-            <p class="small muted" style="margin:10px 0 0">Vertical videos up to 90 seconds post as <b>Reels</b>; horizontal or longer videos post as regular <b>video posts</b>. Change this with “Post as” under the video.</p>
-          </details>
-        </div>
-      </div>
 
-      <div class="card">
-        <h3><span class="n">6</span> When</h3>
-        <div class="row">
-          <div class="seg" id="whenSeg"><button data-v="now" class="on">Post now</button><button data-v="later">Schedule</button></div>
-          <input type="datetime-local" id="schedAt" class="hidden" style="width:240px">
-        </div>
-        <p class="muted small hidden" id="schedNote" style="margin:8px 0 0">Scheduled posts go out from this computer, so leave OIM Social Hub running and the computer awake at that time. If it's closed, they post as soon as you open it again.</p>
-        <div class="postbar">
-          <span class="muted" id="postHint">Add a video to get started.</span>
-          <button class="btn primary" id="postBtn" disabled style="padding:12px 22px;font-size:15px">Post now</button>
-        </div>
+    <!-- ================= SETUP ================= -->
+    <section id="view-setup" class="hidden" style="max-width:920px;margin:0 auto">
+      <div class="hero">
+        <div class="ring"><svg width="88" height="88"><circle cx="44" cy="44" r="36" stroke="rgba(255,255,255,.25)" stroke-width="9" fill="none"/><circle id="ringArc" cx="44" cy="44" r="36" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2" style="transition:.5s"/></svg><b id="ringTxt">0/6</b></div>
+        <img src="/logo-white.png" alt="" style="width:60px;height:60px;opacity:.95;flex:none">
+        <div><h2>Let's get your Social Hub ready</h2><p>Six one-time steps. Each shows a check when it's done — stop and come back any time.</p></div>
       </div>
-    </div>
-
-    <!-- preview column -->
-    <div class="stack sticky">
-      <div class="card">
-        <h3>Preview <span class="right"><select id="pvClient" style="width:auto;padding:4px 8px;font-size:12px"></select></span></h3>
-        <div class="ptabs" id="ptabs"></div>
-        <div id="previewBox"></div>
-        <div class="pv-note muted" id="pvNote"></div>
-      </div>
-      <div class="card">
-        <h3>Checks <span class="right muted" id="checkSum"></span></h3>
-        <ul class="checks" id="checks"></ul>
-      </div>
-    </div>
+      <div id="steps"></div>
+      <div class="note" style="margin-top:16px"><b>After setup — make posts public.</b> YouTube and TikTok keep posts from new apps private until they approve the app. Submit the <a href="https://support.google.com/youtube/contact/yt_api_form" target="_blank" rel="noopener">YouTube API audit form</a> and TikTok's app review (TikTok developer app → Submit for review).</div>
+    </section>
   </div>
-</section>
+  </main>
+</div>
 
-<!-- ======================= QUEUE ======================= -->
-<section id="view-queue" class="hidden">
-  <div class="two">
-    <div class="card"><h3>Scheduled</h3><div id="schedList"></div></div>
-    <div class="card"><h3>History <span class="right"><button class="btn small ghost" id="clearHist">Clear</button></span></h3><div id="histList"></div></div>
-  </div>
-</section>
-
-<!-- ======================= ACCOUNTS ======================= -->
-<section id="view-accounts" class="hidden">
-  <div class="row" style="margin-bottom:16px">
-    <div><h2 style="margin:0">Clients &amp; accounts</h2><div class="muted">Each client keeps their own logins. Connect opens the platform's real login page — sign in with that client's account.</div></div>
-    <div class="spacer"></div>
-    <button class="btn primary" id="addClient">+ Add client</button>
-  </div>
-  <div id="setupNote"></div>
-  <div class="acct" id="acctList"></div>
-</section>
-
-<!-- ======================= SETUP ======================= -->
-<section id="view-setup" class="hidden" style="max-width:900px;margin:0 auto">
-  <div class="hero">
-    <div class="ring"><svg width="92" height="92"><circle cx="46" cy="46" r="38" stroke="rgba(255,255,255,.25)" stroke-width="9" fill="none"/><circle id="ringArc" cx="46" cy="46" r="38" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="238.8" stroke-dashoffset="238.8" style="transition:.5s"/></svg><b id="ringTxt">0/6</b></div>
-    <img src="/logo-white.png" alt="" style="width:64px;height:64px;opacity:.95;flex:none">
-    <div><h2>Let's get your Social Hub ready</h2><p>Six one-time steps. Each one shows a check when it's done, and you can stop and come back any time — everything saves on this computer.</p></div>
-  </div>
-  <div id="steps"></div>
-  <div class="note" style="margin-top:16px"><b>After setup — make posts public.</b> YouTube and TikTok keep posts from new apps private until they approve the app. Submit the <a href="https://support.google.com/youtube/contact/yt_api_form" target="_blank" rel="noopener">YouTube API audit form</a> and TikTok's app review (in your TikTok developer app → Submit for review). Facebook &amp; Instagram don't need a review when each client login is a Tester on your Meta app.</div>
-</section>
-</main>
+<nav class="mobilebar" id="mnav">
+  <button data-view="create" class="on"><i data-i="send"></i>Create</button>
+  <button data-view="calendar"><i data-i="calendar"></i>Calendar</button>
+  <button data-view="accounts"><i data-i="link"></i>Accounts</button>
+  <button data-view="setup"><i data-i="sliders"></i>Setup</button>
+</nav>
 
 <!-- progress modal -->
-<div class="overlay" id="progress">
-  <div class="modal">
-    <h2 id="progTitle">Posting…</h2>
-    <div class="muted" id="progSub">You can switch tabs — you'll hear a ding when it's done.</div>
-    <div id="progList"></div>
-    <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn" id="progClose">Close</button></div>
-  </div>
-</div>
+<div class="overlay" id="progress"><div class="modal">
+  <h2 id="progTitle">Posting…</h2>
+  <div class="muted" id="progSub">You can switch tabs — you'll hear a ding when it's done.</div>
+  <div id="progList"></div>
+  <div class="acts"><button class="btn" id="progClose">Close</button></div>
+</div></div>
+<!-- generic dialog -->
+<div class="overlay" id="dlg"><div class="modal sm">
+  <h2 id="dlgTitle"></h2>
+  <div class="muted" id="dlgText" style="white-space:pre-line"></div>
+  <div id="dlgBody"></div>
+  <div class="acts"><button class="btn" id="dlgCancel">Cancel</button><button class="btn primary" id="dlgOk">OK</button></div>
+</div></div>
 <div class="toast" id="toast"></div>
-
-<script>
-// ================= constants =================
-const PLATFORMS = [
-  { id:'tiktok',    label:'TikTok',    short:'TikTok',  limit:2200, tagMax:5,  tagNote:'TikTok shows a 5-hashtag cap on many accounts' },
-  { id:'instagram', label:'Instagram', short:'Reels',   limit:2200, tagMax:5,  tagNote:'Instagram allows 5 hashtags per post (caption + comments)' },
-  { id:'youtube',   label:'YouTube',   short:'YouTube', limit:5000, tagMax:60, tagNote:'YouTube ignores ALL hashtags past 60; first 3 show above the title' },
-  { id:'facebook',  label:'Facebook',  short:'Facebook',limit:63206,tagMax:30, tagNote:'Facebook has no hard cap — a few relevant tags works best' },
-];
-const ICONS = {
-  youtube:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12 31 31 0 0 0 1 16.8a3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1c.4-1.6.5-3.2.5-4.8s-.1-3.2-.5-4.8zM9.7 15.1V8.9L15.5 12l-5.8 3.1z"/></svg>',
-  tiktok:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 2h-3.3v13.3a2.9 2.9 0 1 1-2.9-2.9c.3 0 .6 0 .9.1V9.1a6.3 6.3 0 1 0 5.3 6.2V8.6a7.9 7.9 0 0 0 4.6 1.5V6.8a4.6 4.6 0 0 1-4.6-4.8z"/></svg>',
-  instagram:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',
-  facebook:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 8.5V6.8c0-.8.2-1.3 1.4-1.3H17V2.3c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2H7.6v3.6h2.7V22H14v-9.9h2.7l.4-3.6H14z"/></svg>',
-};
-const UI = {
-  heart:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.8 8.2 3 4 7 4c2.2 0 3.6 1.2 5 3 1.4-1.8 2.8-3 5-3 4 0 6.2 4.2 4.6 7.8C19.5 16.4 12 21 12 21z"/></svg>',
-  comment:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.8 2 11.5c0 2.6 1.4 4.9 3.6 6.5L5 22l4.3-2.4c.9.2 1.8.3 2.7.3 5.5 0 10-3.8 10-8.5S17.5 3 12 3z"/></svg>',
-  share:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 4v4C6 9 3 14 2 20c2.5-3.5 6-5.1 11-5.1V19l9-7.5L13 4z"/></svg>',
-  save:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h12a1 1 0 0 1 1 1v19l-7-4.5L5 22V3a1 1 0 0 1 1-1z"/></svg>',
-  music:'♫',
-};
-const EMOJIS = ['🔥','✨','👇','👆','📍','💯','🙌','❤️','😍','🎉','✅','📲','🚗','🏡','💼','⭐'];
-const $ = s => document.querySelector(s);
-const $$ = s => [...document.querySelectorAll(s)];
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const store = { get(k, d){ try { const v = localStorage.getItem('oim.'+k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v){ try { localStorage.setItem('oim.'+k, JSON.stringify(v)); } catch {} } };
-
-let state = { clients:[], configured:{} };
-let library = { hashtagGroups:[], templates:[] };
-const selected = new Set(store.get('selected', []));
-const media = { file:null, url:null, videoId:null, uploading:false, uploadPromise:null, w:0, h:0, duration:0, playable:true,
-  rotation:0, postAs:'auto', coverSource:'none', coverBlob:null, coverUrl:null, frameUrl:null, coverId:null, coverFrameMs:0 };
-let tags = store.get('tags', []);
-let previewPlatform = 'tiktok';
-let when = 'now';
-
-function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); }
-async function api(path, body) {
-  const r = await fetch(path, body !== undefined ? { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) } : {});
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || r.statusText);
-  return j;
-}
-async function refresh() { state = await api('/api/state'); renderTargets(); renderAccounts(); renderSetup(); renderAll(); }
-$$('[data-ic]').forEach(e => e.innerHTML = ICONS[e.dataset.ic]);
-
-// ================= views =================
-function show(view) {
-  $$('nav button').forEach(x => x.classList.toggle('on', x.dataset.view === view));
-  ['create','queue','accounts','setup'].forEach(v => $('#view-'+v).classList.toggle('hidden', v !== view));
-  if (view === 'queue') loadQueue();
-  if (view === 'setup') loadSettingsIntoSetup();
-  window.scrollTo({ top:0 });
-}
-$$('nav button').forEach(b => b.onclick = () => show(b.dataset.view));
-
-// ================= video =================
-const drop = $('#drop'), videoInput = $('#videoInput'), video = $('#video');
-drop.onclick = () => videoInput.click();
-$('#changeVideo').onclick = () => videoInput.click();
-['dragover','dragenter'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
-['dragleave','drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
-drop.addEventListener('drop', ev => ev.dataTransfer.files[0] && loadVideo(ev.dataTransfer.files[0]));
-videoInput.onchange = () => { videoInput.files[0] && loadVideo(videoInput.files[0]); videoInput.value = ''; };
-
-const fmtTime = s => { s = Math.max(0, s || 0); const m = Math.floor(s/60); return `${m}:${(s-m*60).toFixed(1).padStart(4,'0')}`; };
-const fmtSize = b => b > 1073741824 ? (b/1073741824).toFixed(2)+' GB' : (b/1048576).toFixed(1)+' MB';
-const guessMime = f => f.type || (f.name.split('.').pop().toLowerCase() === 'mov' ? 'video/quicktime' : 'video/mp4');
-const rotDims = () => media.rotation % 180 ? [media.h, media.w] : [media.w, media.h];
-function orientation() {
-  if (media.postAs !== 'auto') return media.postAs;
-  const [w, h] = rotDims();
-  if (!w) return 'vertical';
-  return w > h ? 'horizontal' : w === h ? 'square' : 'vertical';
-}
-
-function loadVideo(file) {
-  if (media.url) URL.revokeObjectURL(media.url);
-  Object.assign(media, { file, url:URL.createObjectURL(file), videoId:null, w:0, h:0, duration:0, playable:true, rotation:0, postAs:'auto',
-    coverSource:'none', coverBlob:null, coverUrl:null, frameUrl:null, coverId:null, coverFrameMs:0 });
-  $$('#postAs button').forEach(b => b.classList.toggle('on', b.dataset.v === 'auto'));
-  $('#coverPrev').classList.add('hidden'); $('#coverHint').classList.remove('hidden');
-  drop.classList.add('hidden'); $('#playerWrap').classList.remove('hidden');
-  $('#vidName').textContent = file.name;
-  video.src = media.url;
-  renderAll();
-  startLocalUpload();
-}
-video.addEventListener('loadedmetadata', () => {
-  media.w = video.videoWidth; media.h = video.videoHeight; media.duration = video.duration;
-  const s = $('#scrub'); s.max = video.duration; s.disabled = false; s.value = 0; $('#useFrame').disabled = false;
-  layoutStage(); renderAll();
-});
-video.addEventListener('error', () => { media.playable = false; $('#useFrame').disabled = true; renderAll(); });
-video.addEventListener('timeupdate', () => { if (document.activeElement !== $('#scrub')) $('#scrub').value = video.currentTime; $('#scrubTime').textContent = fmtTime(video.currentTime); });
-video.addEventListener('play', () => $('#playBtn').textContent = '❚❚');
-video.addEventListener('pause', () => $('#playBtn').textContent = '▶');
-$('#playBtn').onclick = () => video.paused ? video.play() : video.pause();
-$('#stage').onclick = e => { if (e.target.closest('.rotbox')) video.paused ? video.play() : video.pause(); };
-$('#muteBtn').onclick = () => { video.muted = !video.muted; $('#muteBtn').textContent = video.muted ? '🔇' : '🔊'; };
-
-// Fit a (possibly rotated) media element into a box, like object-fit: contain/cover
-function fitRotated(el, boxW, boxH, w, h, rot, mode = 'contain') {
-  const [rw, rh] = rot % 180 ? [h, w] : [w, h];
-  const scale = mode === 'cover' ? Math.max(boxW/rw, boxH/rh) : Math.min(boxW/rw, boxH/rh);
-  el.style.width = (w*scale) + 'px'; el.style.height = (h*scale) + 'px';
-  el.style.transform = `translate(-50%,-50%) rotate(${rot}deg)`;
-  el.style.position = 'absolute'; el.style.top = '50%'; el.style.left = '50%'; el.style.maxWidth = 'none';
-}
-function layoutStage() {
-  if (!media.w) return;
-  const st = $('#stage'), box = $('#rotbox');
-  const [rw, rh] = rotDims();
-  const scale = Math.min(st.clientWidth / rw, st.clientHeight / rh);
-  box.style.width = rw*scale + 'px'; box.style.height = rh*scale + 'px';
-  fitRotated(video, rw*scale, rh*scale, media.w, media.h, media.rotation);
-}
-window.addEventListener('resize', layoutStage);
-
-async function rotate(delta) {
-  if (!media.file) return;
-  media.rotation = (media.rotation + delta + 360) % 360;
-  layoutStage(); renderAll();
-  if (media.coverSource === 'frame' && media.frameUrl) await captureFrame(media.coverFrameMs/1000, true);
-  try {
-    await media.uploadPromise;
-    await api('/api/rotate', { videoId: media.videoId, rotation: media.rotation });
-    $('#uplStatus').textContent = media.rotation ? `Rotated ${media.rotation}° — done without re-encoding (only the file's orientation flag changed).` : 'Back to original orientation.';
-  } catch (e) { toast('Could not rotate: ' + e.message); media.rotation = (media.rotation - delta + 360) % 360; layoutStage(); renderAll(); }
-}
-$('#rotL').onclick = () => rotate(-90);
-$('#rotR').onclick = () => rotate(90);
-$$('#postAs button').forEach(b => b.onclick = () => { $$('#postAs button').forEach(x => x.classList.toggle('on', x === b)); media.postAs = b.dataset.v; renderAll(); });
-
-function startLocalUpload() {
-  const file = media.file;
-  media.uploading = true;
-  media.uploadPromise = new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('PUT', `/api/media?kind=video&name=${encodeURIComponent(file.name)}`);
-    xhr.setRequestHeader('Content-Type', guessMime(file));
-    xhr.upload.onprogress = e => { if (media.file === file) $('#uplStatus').textContent = `Preparing original file… ${Math.round(e.loaded/e.total*100)}%`; };
-    xhr.onload = () => {
-      if (media.file !== file) return resolve(null);
-      if (xhr.status !== 200) { $('#uplStatus').textContent = 'Could not prepare the file — is the Hub window still running?'; return reject(new Error('Local copy failed')); }
-      const j = JSON.parse(xhr.responseText);
-      if (j.size !== file.size) { $('#uplStatus').textContent = 'Size mismatch — please add the video again.'; return reject(new Error('Size mismatch')); }
-      media.videoId = j.id; media.uploading = false;
-      $('#uplStatus').textContent = `Ready · exact copy verified (${fmtSize(j.size)}, byte count matches)`;
-      renderAll(); resolve(j.id);
-    };
-    xhr.onerror = () => { $('#uplStatus').textContent = 'Could not reach the Hub — is the black window still open?'; reject(new Error('network')); };
-    xhr.send(file);
-  });
-  media.uploadPromise.catch(() => {});
-}
-
-// ================= cover =================
-$$('[data-cover]').forEach(b => b.onclick = () => {
-  $$('[data-cover]').forEach(x => x.classList.toggle('on', x === b));
-  $('#cover-frame').classList.toggle('hidden', b.dataset.cover !== 'frame');
-  $('#cover-image').classList.toggle('hidden', b.dataset.cover !== 'image');
-});
-$('#scrub').addEventListener('input', e => { video.pause(); video.currentTime = Number(e.target.value); $('#scrubTime').textContent = fmtTime(Number(e.target.value)); });
-$('#manualTime').addEventListener('change', e => {
-  const t = Math.max(0, parseFloat(e.target.value) || 0);
-  if (media.playable && media.duration) { video.currentTime = Math.min(t, media.duration); return; }
-  media.coverFrameMs = Math.round(t*1000);
-  if (media.coverSource !== 'image') media.coverSource = 'frame';
-  showCoverPreview(null, `Frame at ${fmtTime(t)}`, 'TikTok & Instagram use this frame. Upload an image for YouTube & Facebook.');
-});
-
-async function jpegUnder(drawFn, w, h, maxBytes = 2*1024*1024) {
-  let scale = 1, q = 0.95, blob;
-  for (let i = 0; i < 14; i++) {
-    const c = document.createElement('canvas'); c.width = Math.round(w*scale); c.height = Math.round(h*scale);
-    drawFn(c.getContext('2d'), c.width, c.height);
-    blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
-    if (blob.size <= maxBytes) return blob;
-    if (q > 0.8) q -= 0.05; else scale *= 0.85;
-  }
-  return blob;
-}
-function seek(t) { return new Promise(r => { if (Math.abs(video.currentTime - t) < 0.01) return r(); video.addEventListener('seeked', r, { once:true }); video.currentTime = t; }); }
-async function captureFrame(t, silent) {
-  video.pause();
-  if (t !== undefined) await seek(t);
-  media.coverFrameMs = Math.round(video.currentTime * 1000);
-  const rot = media.rotation, [rw, rh] = rotDims();
-  const blob = await jpegUnder((ctx, W, H) => {
-    ctx.translate(W/2, H/2); ctx.rotate(rot * Math.PI/180);
-    const [dw, dh] = rot % 180 ? [H, W] : [W, H];
-    ctx.drawImage(video, -dw/2, -dh/2, dw, dh);
-  }, rw, rh);
-  if (media.frameUrl) URL.revokeObjectURL(media.frameUrl);
-  media.frameUrl = URL.createObjectURL(blob);
-  if (media.coverSource !== 'image') { media.coverSource = 'frame'; media.coverBlob = blob; media.coverId = null; }
-  showCoverPreview(media.coverSource === 'image' ? media.coverUrl : media.frameUrl,
-    media.coverSource === 'image' ? 'Custom cover image' : `Frame at ${fmtTime(video.currentTime)}`,
-    media.coverSource === 'image' ? `YouTube & Facebook use your image · TikTok & Instagram use the frame at ${fmtTime(video.currentTime)}` : 'Used as the cover on all four platforms.');
-  if (!silent) toast('Cover frame set');
-}
-$('#useFrame').onclick = () => captureFrame();
-
-const coverDrop = $('#coverDrop'), coverInput = $('#coverInput');
-coverDrop.onclick = () => coverInput.click();
-['dragover','dragenter'].forEach(e => coverDrop.addEventListener(e, ev => { ev.preventDefault(); coverDrop.classList.add('over'); }));
-['dragleave','drop'].forEach(e => coverDrop.addEventListener(e, ev => { ev.preventDefault(); coverDrop.classList.remove('over'); }));
-coverDrop.addEventListener('drop', ev => ev.dataTransfer.files[0] && loadCover(ev.dataTransfer.files[0]));
-coverInput.onchange = () => { coverInput.files[0] && loadCover(coverInput.files[0]); coverInput.value = ''; };
-async function loadCover(file) {
-  let blob = file;
-  if (!(file.type === 'image/jpeg' && file.size <= 2*1024*1024)) {
-    const img = await createImageBitmap(file);
-    blob = await jpegUnder((ctx, W, H) => ctx.drawImage(img, 0, 0, W, H), img.width, img.height); // only converted when YouTube's 2 MB JPEG rule requires it
-  }
-  if (media.coverUrl) URL.revokeObjectURL(media.coverUrl);
-  media.coverSource = 'image'; media.coverBlob = blob; media.coverId = null; media.coverUrl = URL.createObjectURL(blob);
-  const ft = media.frameUrl ? `the frame at ${fmtTime(media.coverFrameMs/1000)}` : 'the first frame (pick one in the other tab)';
-  showCoverPreview(media.coverUrl, 'Custom cover image', `YouTube & Facebook use this image · TikTok & Instagram use ${ft}`);
-}
-function showCoverPreview(src, title, sub) {
-  $('#coverPrev').classList.remove('hidden'); $('#coverHint').classList.add('hidden');
-  $('#coverImg').classList.toggle('hidden', !src); if (src) $('#coverImg').src = src;
-  $('#coverDesc').textContent = title; $('#coverSub').textContent = sub;
-  renderAll();
-}
-$('#clearCover').onclick = () => {
-  Object.assign(media, { coverSource:'none', coverBlob:null, coverId:null, coverFrameMs:0, coverUrl:null, frameUrl:null });
-  $('#coverPrev').classList.add('hidden'); $('#coverHint').classList.remove('hidden'); renderAll();
-};
-
-// ================= caption, templates, emoji =================
-$('#emojis').innerHTML = EMOJIS.map(e => `<button class="emoji" type="button">${e}</button>`).join('');
-let lastText = $('#caption');
-document.addEventListener('focusin', e => { if (e.target.matches('#caption, #perPlatformBox textarea, #title')) lastText = e.target; });
-$$('#emojis .emoji').forEach(b => b.onclick = () => {
-  const t = lastText, s = t.selectionStart ?? t.value.length;
-  t.value = t.value.slice(0, s) + b.textContent + t.value.slice(t.selectionEnd ?? s);
-  t.focus(); t.selectionStart = t.selectionEnd = s + b.textContent.length; onTextChange();
-});
-function onTextChange(){ saveDraft(); renderAll(); }
-['#caption','#title'].forEach(s => $(s).addEventListener('input', onTextChange));
-$('#perPlatform').onchange = e => {
-  const box = $('#perPlatformBox');
-  box.classList.toggle('hidden', !e.target.checked);
-  if (!box.innerHTML) {
-    box.innerHTML = PLATFORMS.map(p => `<label class="f" style="margin-top:10px"><span class="badge b-${p.id}" style="width:20px;height:20px;border-radius:5px;vertical-align:-5px;margin-right:6px">${ICONS[p.id]}</span>${p.label} <span class="muted">(blank = main caption)</span></label><textarea id="cap-${p.id}" style="min-height:70px"></textarea>`).join('');
-    box.querySelectorAll('textarea').forEach(t => t.oninput = onTextChange);
-    box.querySelectorAll('.badge svg').forEach(s => { s.style.width = '11px'; s.style.height = '11px'; });
-  }
-  renderAll();
-};
-function baseCaption(pid) {
-  const o = $('#perPlatform').checked && $(`#cap-${pid}`) ? $(`#cap-${pid}`).value.trim() : '';
-  return o || $('#caption').value;
-}
-function renderTemplates() {
-  $('#tplSelect').innerHTML = '<option value="">Insert template…</option>' + library.templates.map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join('') + (library.templates.length ? '<option value="__del">Delete a template…</option>' : '');
-}
-$('#tplSelect').onchange = e => {
-  const v = e.target.value; e.target.value = '';
-  if (v === '__del') {
-    const name = prompt('Type the name of the template to delete:\n' + library.templates.map(t => '• ' + t.name).join('\n'));
-    if (name) { library.templates = library.templates.filter(t => t.name !== name.trim()); saveLibrary(); }
-    return;
-  }
-  const t = library.templates[Number(v)]; if (!t) return;
-  const c = $('#caption'); c.value = c.value ? c.value.replace(/\s*$/, '') + '\n\n' + t.text : t.text; onTextChange();
-};
-$('#saveTpl').onclick = () => {
-  const text = $('#caption').value.trim(); if (!text) return toast('Write a caption first');
-  const name = prompt('Name this caption template:'); if (!name) return;
-  library.templates.push({ name: name.trim(), text }); saveLibrary(); toast('Template saved');
-};
-async function saveLibrary() { library = await api('/api/library', library); renderTemplates(); renderGroups(); }
-
-// ================= hashtags =================
-function normTag(raw) {
-  let t = String(raw).trim().replace(/^#+/, '');
-  t = t.replace(/[\s\-]+(.)/g, (m, c) => c.toUpperCase());              // "small business" → smallBusiness
-  t = t.normalize('NFC').replace(/[^\p{L}\p{N}_]/gu, '');                // only letters, numbers, underscore register
-  return t.slice(0, 100);
-}
-const tagProblem = t => !t ? 'empty' : /^\d+$/.test(t) ? 'Numbers-only hashtags don\'t link' : null;
-function addTags(text) {
-  const parts = String(text).split(/[\s,;]+/).flatMap(p => p.split(/(?=#)/));
-  let added = 0;
-  for (const p of parts) {
-    const t = normTag(p);
-    if (!t || tags.some(x => x.toLowerCase() === t.toLowerCase())) continue;
-    tags.push(t); added++;
-  }
-  if (added) { saveDraft(); renderAll(); }
-}
-const tagInput = $('#tagInput');
-$('#tagBox').onclick = e => { if (e.target.id === 'tagBox') tagInput.focus(); };
-tagInput.addEventListener('keydown', e => {
-  if (['Enter',',',' ','Tab'].includes(e.key) && tagInput.value.trim()) { e.preventDefault(); addTags(tagInput.value); tagInput.value = ''; }
-  else if (e.key === 'Backspace' && !tagInput.value && tags.length) { tags.pop(); saveDraft(); renderAll(); }
-});
-tagInput.addEventListener('paste', e => { e.preventDefault(); addTags(e.clipboardData.getData('text')); });
-tagInput.addEventListener('blur', () => { if (tagInput.value.trim()) { addTags(tagInput.value); tagInput.value = ''; } });
-function renderTagBox() {
-  $$('#tagBox .tag').forEach(x => x.remove());
-  tags.forEach((t, i) => {
-    const el = document.createElement('span');
-    const bad = tagProblem(t);
-    el.className = 'tag' + (bad ? ' bad' : '');
-    el.title = bad || 'Click to move to the front';
-    el.innerHTML = `<span class="ix">${i+1}</span>#${esc(t)}<button title="Remove">×</button>`;
-    el.onclick = ev => {
-      if (ev.target.tagName === 'BUTTON') tags.splice(i, 1);
-      else { tags.splice(i, 1); tags.unshift(t); }
-      saveDraft(); renderAll();
-    };
-    $('#tagBox').insertBefore(el, tagInput);
-  });
-}
-function renderGroups() {
-  $('#groups').innerHTML = '<span class="small muted">Saved sets:</span>' + library.hashtagGroups.map((g, i) => `<span class="group" data-i="${i}" title="${esc(g.tags.map(t => '#'+t).join(' '))}">＋ ${esc(g.name)} <button data-del="${i}" title="Delete set">×</button></span>`).join('') +
-    `<button class="btn small ghost" id="saveGroup">Save current tags as a set</button>`;
-  $$('#groups .group').forEach(g => g.onclick = ev => {
-    if (ev.target.dataset.del !== undefined) { if (confirm('Delete this hashtag set?')) { library.hashtagGroups.splice(Number(ev.target.dataset.del), 1); saveLibrary(); } return; }
-    addTags(library.hashtagGroups[Number(g.dataset.i)].tags.map(t => '#'+t).join(' '));
-  });
-  $('#saveGroup').onclick = () => {
-    if (!tags.length) return toast('Add some hashtags first');
-    const name = prompt('Name this hashtag set (e.g. the client\'s name):'); if (!name) return;
-    library.hashtagGroups.push({ name: name.trim(), tags: [...tags] }); saveLibrary(); toast('Hashtag set saved');
-  };
-}
-$$('.tagOn').forEach(c => c.onchange = () => { saveDraft(); renderAll(); });
-const tagsInText = txt => [...String(txt).matchAll(/#([\p{L}\p{N}_]+)/gu)].map(m => m[1]);
-function tagPlan(pid) {
-  const p = PLATFORMS.find(x => x.id === pid);
-  const inCap = tagsInText(baseCaption(pid) + ' ' + (pid === 'youtube' ? $('#title').value : ''));
-  const enabled = $(`.tagOn[data-p="${pid}"]`).checked;
-  let list = enabled ? tags.filter(t => !tagProblem(t) && !inCap.some(c => c.toLowerCase() === t.toLowerCase())) : [];
-  if (pid === 'youtube' && $('#ytShorts').checked && isShort() && !inCap.concat(list).some(t => t.toLowerCase() === 'shorts')) list = ['Shorts', ...list];
-  const room = Math.max(0, p.tagMax - inCap.length);
-  return { used: list.slice(0, room), dropped: list.slice(room), inCap, max: p.tagMax, enabled };
-}
-function finalCaption(pid) {
-  const base = baseCaption(pid).replace(/\s+$/, '');
-  const { used } = tagPlan(pid);
-  return used.length ? (base ? base + '\n\n' : '') + used.map(t => '#'+t).join(' ') : base;
-}
-function renderTagPlan() {
-  $('#tagPlan').innerHTML = PLATFORMS.map(p => {
-    const pl = tagPlan(p.id), total = pl.used.length + pl.inCap.length;
-    const body = !pl.enabled ? '<span class="muted">Off</span>' :
-      (pl.used.map(t => `<span class="t">#${esc(t)}</span>`).join('') + pl.dropped.map(t => `<span class="x" title="Over the limit — not added">#${esc(t)}</span>`).join('')) || '<span class="muted">No hashtags</span>';
-    const note = pl.inCap.length ? `<div class="muted">${pl.inCap.length} already in the caption count toward the limit</div>` : '';
-    return `<tr><td><span class="badge b-${p.id}" style="width:20px;height:20px;border-radius:5px;vertical-align:-5px;margin-right:6px">${ICONS[p.id]}</span>${p.label}</td><td>${body}${note}${pl.dropped.length ? `<div class="muted">${esc(p.tagNote)}</div>` : ''}</td><td class="lim">${total}/${p.tagMax}${pl.dropped.length ? ' ⚠' : ''}</td></tr>`;
-  }).join('');
-  $$('#tagPlan .badge svg').forEach(s => { s.style.width = '11px'; s.style.height = '11px'; });
-}
-const isShort = () => orientation() !== 'horizontal' && (!media.duration || media.duration <= 180);
-
-// ================= targets =================
-const connected = (c, p) => c.connections[p] && c.connections[p].connected;
-function renderTargets() {
-  const t = $('#targets');
-  if (!state.clients.length) { t.innerHTML = '<tr><td class="muted">Add a client in Accounts.</td></tr>'; return; }
-  const order = ['youtube','tiktok','instagram','facebook'];
-  t.innerHTML = `<tr><th>Client</th>${order.map(p => `<th>${PLATFORMS.find(x => x.id === p).label}</th>`).join('')}</tr>` +
-    state.clients.map(c => `<tr><td><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</td>${order.map(p => {
-      const key = `${c.id}:${p}`, ok = connected(c, p);
-      if (!ok) selected.delete(key);
-      return `<td><button class="tog ${p} ${selected.has(key)?'on':''} ${ok?'':'off'}" data-key="${key}" data-ok="${ok?1:0}" title="${ok ? esc(c.connections[p].name) : 'Not connected — click to set up'}">${ICONS[p]}</button></td>`;
-    }).join('')}</tr>`).join('');
-  $$('#targets .tog').forEach(b => b.onclick = () => {
-    if (b.dataset.ok !== '1') return show('accounts');
-    const k = b.dataset.key; selected.has(k) ? selected.delete(k) : selected.add(k);
-    store.set('selected', [...selected]); renderTargets(); renderAll();
-  });
-}
-$('#selAll').onclick = () => { state.clients.forEach(c => ['youtube','tiktok','instagram','facebook'].forEach(p => connected(c, p) && selected.add(`${c.id}:${p}`))); store.set('selected', [...selected]); renderTargets(); renderAll(); };
-$('#selNone').onclick = () => { selected.clear(); store.set('selected', []); renderTargets(); renderAll(); };
-const selectedPlatforms = () => [...new Set([...selected].map(k => k.split(':')[1]))];
-
-// ================= preview =================
-function highlight(text, cls = 'ht') {
-  return String(text).split(/(#[\p{L}\p{N}_]+)/u).map((part, i) => i % 2 ? `<span class="${cls}">${esc(part)}</span>` : esc(part)).join('').replace(/\n/g, '<br>');
-}
-function accountName(pid) {
-  const cid = $('#pvClient').value;
-  const c = state.clients.find(x => x.id === cid) || state.clients[0];
-  if (!c) return { name:'yourclient', initial:'C' };
-  const conn = c.connections[pid];
-  const name = conn && conn.connected ? conn.name : c.name;
-  return { name, initial: (name || 'C').replace(/^@/, '')[0].toUpperCase(), client: c };
-}
-function previewMediaEl(pid) {
-  // what the feed shows before playing: the cover
-  const useImage = (pid === 'youtube' || pid === 'facebook') && media.coverSource === 'image' && media.coverUrl;
-  const frame = media.frameUrl;
-  if (useImage) return { el: Object.assign(document.createElement('img'), { src: media.coverUrl }), w: 0, h: 0, rot: 0, natural: true };
-  if (frame) return { el: Object.assign(document.createElement('img'), { src: frame }), w: 0, h: 0, rot: 0, natural: true };
-  if (media.url && media.playable) {
-    const v = document.createElement('video'); v.src = media.url + '#t=' + (media.coverFrameMs/1000 || 0.1); v.muted = true; v.playsInline = true; v.preload = 'metadata';
-    return { el: v, w: media.w, h: media.h, rot: media.rotation };
-  }
-  return null;
-}
-function placeMedia(container, pid, mode) {
-  const m = previewMediaEl(pid);
-  if (!m) { container.innerHTML = `<div style="color:#8a99a6;font-size:12px;text-align:center;padding:20px">Your video<br>shows here</div>`; return; }
-  container.appendChild(m.el);
-  const fit = (w, h, rot) => fitRotated(m.el, container.clientWidth, container.clientHeight, w, h, rot, mode);
-  if (m.natural) { m.el.onload = () => fit(m.el.naturalWidth, m.el.naturalHeight, 0); if (m.el.complete && m.el.naturalWidth) fit(m.el.naturalWidth, m.el.naturalHeight, 0); }
-  else { if (m.w) fit(m.w, m.h, m.rot); m.el.onloadedmetadata = () => fit(m.el.videoWidth, m.el.videoHeight, m.rot); }
-}
-function phoneShell(pid) {
-  const acc = accountName(pid);
-  const cap = finalCaption(pid);
-  const o = orientation();
-  const fill = o === 'horizontal' ? 'contain' : 'cover';
-  let topbar = '', rail = '', meta = '';
-  if (pid === 'tiktok') {
-    topbar = '<span style="opacity:.7">Following</span>&nbsp;&nbsp; For You';
-    rail = `<div><span class="av" style="margin:0;width:34px;height:34px">${esc(acc.initial)}</span></div><div>${UI.heart}12.4K</div><div>${UI.comment}318</div><div>${UI.save}902</div><div>${UI.share}Share</div>`;
-    meta = `<b>${esc(acc.name.replace(/^@?/, '@'))}</b><div class="cap clamp2">${highlight(cap)}</div><div class="music">${UI.music} original sound - ${esc(acc.name.replace(/^@/, ''))}</div>`;
-  } else if (pid === 'instagram') {
-    topbar = 'Reels';
-    rail = `<div>${UI.heart}2,481</div><div>${UI.comment}96</div><div>${UI.share}</div><div>${UI.save}</div>`;
-    meta = `<div><span class="av">${esc(acc.initial)}</span><b>${esc(acc.name.replace(/^@/, ''))}</b><span class="follow">Follow</span></div><div class="cap clamp1">${highlight(cap)}</div><div class="music">${UI.music} ${esc(acc.name.replace(/^@/, ''))} · Original audio</div>`;
-  } else if (pid === 'youtube') {
-    topbar = 'Shorts';
-    rail = `<div>${UI.heart}Like</div><div>${UI.comment}84</div><div>${UI.share}Share</div><div>${UI.music}</div>`;
-    meta = `<div><span class="av">${esc(acc.initial)}</span><b>@${esc(acc.name.replace(/\s+/g,'').toLowerCase())}</b><span class="follow" style="background:#fff;color:#000;border:0">Subscribe</span></div><div class="cap clamp2">${highlight(ytTitle())}</div>`;
-  } else {
-    topbar = 'Reels';
-    rail = `<div>${UI.heart}1.2K</div><div>${UI.comment}54</div><div>${UI.share}22</div>`;
-    meta = `<div><span class="av">${esc(acc.initial)}</span><b>${esc(acc.name)}</b><span class="follow">Follow</span></div><div class="cap clamp2">${highlight(cap)}</div>`;
-  }
-  const wrap = document.createElement('div');
-  wrap.innerHTML = `<div class="phone"><div class="media"></div><div class="shade"></div><div class="topbar">${topbar}</div><div class="rail">${rail}</div><div class="meta">${meta}</div></div>`;
-  placeMedia(wrap.querySelector('.media'), pid, fill);
-  return wrap;
-}
-function ytTitle() { return ($('#title').value.trim() || baseCaption('youtube').split('\n')[0] || 'Your video title').slice(0, 100); }
-function deskYouTube() {
-  const acc = accountName('youtube'); const cap = finalCaption('youtube');
-  const top3 = tagsInText(cap).slice(0, 3);
-  const wrap = document.createElement('div');
-  wrap.innerHTML = `<div class="desk"><div class="media"></div><div class="body">
-    ${top3.length ? `<div class="yttags">${top3.map(t => '#'+esc(t)).join(' ')}</div>` : ''}
-    <div class="title">${esc(ytTitle())}</div>
-    <div class="chan"><div class="av">${esc(acc.initial)}</div><div><b>${esc(acc.name)}</b><div class="muted" style="font-size:11px">12.3K subscribers</div></div><span class="sub">Subscribe</span></div>
-    <div class="descbox"><b style="font-size:12px">0 views · Just now</b><div class="clamp3">${highlight(cap)}</div></div></div></div>`;
-  placeMedia(wrap.querySelector('.media'), 'youtube', 'contain');
-  return wrap;
-}
-function deskFacebook() {
-  const acc = accountName('facebook'); const cap = finalCaption('facebook');
-  const wrap = document.createElement('div');
-  const short = cap.length > 180 ? highlight(cap.slice(0, 180)) + '… <b style="color:#65676b">See more</b>' : highlight(cap);
-  wrap.innerHTML = `<div class="desk fbpost"><div class="head"><div class="av">${esc(acc.initial)}</div><div><b>${esc(acc.name)}</b><div class="muted" style="font-size:11px">Just now · 🌐</div></div></div>
-    <div class="txt">${short}</div><div class="media"></div><div class="acts"><span>👍 Like</span><span>💬 Comment</span><span>↗ Share</span></div></div>`;
-  placeMedia(wrap.querySelector('.media'), 'facebook', 'contain');
-  return wrap;
-}
-function renderPreview() {
-  const plats = selectedPlatforms();
-  $('#ptabs').innerHTML = PLATFORMS.map(p => `<button data-p="${p.id}" class="${p.id === previewPlatform ? 'on' : ''}" style="${plats.length && !plats.includes(p.id) ? 'opacity:.45' : ''}">${ICONS[p.id]}${p.short}</button>`).join('');
-  $$('#ptabs button').forEach(b => b.onclick = () => { previewPlatform = b.dataset.p; renderPreview(); });
-  // client picker
-  const cur = $('#pvClient').value;
-  const cids = [...new Set([...selected].filter(k => k.endsWith(':' + previewPlatform)).map(k => k.split(':')[0]))];
-  const list = (cids.length ? state.clients.filter(c => cids.includes(c.id)) : state.clients);
-  $('#pvClient').innerHTML = list.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
-  if (list.some(c => c.id === cur)) $('#pvClient').value = cur;
-  const box = $('#previewBox'); box.innerHTML = '';
-  const o = orientation(); const pid = previewPlatform;
-  let el, note = '';
-  if (pid === 'youtube' && o === 'horizontal') { el = deskYouTube(); note = 'Regular YouTube video · the first 3 hashtags show above the title'; }
-  else if (pid === 'youtube') { el = phoneShell('youtube'); note = isShort() ? 'Posts as a YouTube Short · the title is what shows on screen' : 'Over 3 minutes: posts as a regular video, not a Short'; }
-  else if (pid === 'facebook' && (o === 'horizontal' || media.duration > 90)) { el = deskFacebook(); note = 'Posts as a regular Facebook video'; }
-  else if (pid === 'facebook') { el = phoneShell('facebook'); note = 'Posts as a Facebook Reel'; }
-  else { el = phoneShell(pid); note = pid === 'tiktok' ? 'TikTok cuts the caption to two lines with “more”' : 'Reels show about one line before “… more”'; if (o === 'horizontal') note = 'Horizontal video shows letterboxed — vertical 9:16 fills the screen'; }
-  box.appendChild(el);
-  $('#pvNote').textContent = note;
-}
-$('#pvClient').onchange = renderPreview;
-
-// ================= checks =================
-function runChecks() {
-  const items = [];
-  const add = (lvl, p, txt) => items.push({ lvl, p, txt });
-  const o = orientation(), d = media.duration, size = media.file ? media.file.size : 0;
-  if (!media.file) add('info', '', 'Add a video to see the checks.');
-  else add(media.videoId ? 'ok' : 'info', '', media.videoId ? 'Original file ready — no compression' : 'Preparing your original file…');
-  if (media.file && !selected.size) add('warn', '', 'No accounts selected yet.');
-  const plats = selectedPlatforms().length ? selectedPlatforms() : ['youtube','tiktok','instagram','facebook'];
-  for (const pid of plats) {
-    const P = PLATFORMS.find(x => x.id === pid), cap = finalCaption(pid), pl = tagPlan(pid);
-    const capOk = cap.length <= P.limit;
-    if (!capOk) add('err', P.label, `Caption is ${cap.length}/${P.limit} characters — shorten it.`);
-    if (pl.dropped.length) add('warn', P.label, `${pl.dropped.length} hashtag${pl.dropped.length>1?'s':''} over the ${P.tagMax} limit won't be added.`);
-    else if (pl.used.length || pl.inCap.length) add('ok', P.label, `${pl.used.length + pl.inCap.length} hashtag${pl.used.length + pl.inCap.length === 1 ? '' : 's'} will register.`);
-    if (!media.file) continue;
-    if (pid === 'youtube') {
-      if (ytTitle().length > 100) add('err', P.label, 'Title is over 100 characters.');
-      add('info', P.label, isShort() ? 'Posts as a Short.' : 'Posts as a regular video.');
-      if (media.coverSource === 'image' || media.coverSource === 'frame') add('info', P.label, 'Custom thumbnail needs a phone-verified channel.');
-    }
-    if (pid === 'tiktok') {
-      if (o === 'horizontal') add('warn', P.label, 'Horizontal video will be letterboxed — 9:16 fills the screen.');
-      if (d > 600) add('warn', P.label, 'Over 10 minutes — some accounts can\'t post this length through the API.');
-      if (d && d < 3) add('err', P.label, 'Under 3 seconds.');
-      if (media.coverSource === 'image') add('info', P.label, 'Uses your chosen frame as the cover (API rule).');
-    }
-    if (pid === 'instagram') {
-      if (size > 300*1048576) add('err', P.label, `File is ${fmtSize(size)} — Instagram's limit is 300 MB.`);
-      if (d && (d < 3 || d > 900)) add('err', P.label, 'Reels must be 3 seconds to 15 minutes.');
-      if (o === 'horizontal') add('warn', P.label, 'Horizontal Reels show small with black bars.');
-      const col = $('#igCollab').value.split(',').map(s => s.trim()).filter(Boolean);
-      if (col.length > 3) add('err', P.label, 'Up to 3 collaborators only.');
-      if (media.coverSource === 'image') add('info', P.label, 'Uses your chosen frame as the cover (API rule) — you can swap it in the app.');
-    }
-    if (pid === 'facebook') add('info', P.label, o !== 'horizontal' && (!d || d <= 90) ? 'Posts as a Reel.' : 'Posts as a regular video.');
-  }
-  if (when === 'later') {
-    const t = new Date($('#schedAt').value).getTime();
-    if (!t || t < Date.now() + 60000) add('err', '', 'Pick a schedule time at least a minute from now.');
-    else add('ok', '', `Scheduled for ${new Date(t).toLocaleString([], { weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}.`);
-  }
-  const ic = { ok:'✓', warn:'!', err:'✕', info:'i' };
-  $('#checks').innerHTML = items.map(i => `<li><span class="ic ${i.lvl}">${ic[i.lvl]}</span><span>${i.p ? `<span class="p">${i.p}</span>` : ''}${esc(i.txt)}</span></li>`).join('');
-  const errs = items.filter(i => i.lvl === 'err').length, warns = items.filter(i => i.lvl === 'warn').length;
-  $('#checkSum').innerHTML = errs ? `<span style="color:var(--err)">${errs} to fix</span>` : warns ? `<span style="color:var(--warn)">${warns} heads-up</span>` : '<span style="color:var(--ok)">All good</span>';
-  return { errs };
-}
-
-// ================= counts / post state =================
-function renderCounts() {
-  $('#counts').innerHTML = PLATFORMS.map(p => { const n = finalCaption(p.id).length; return p.id === 'facebook' ? '' : `<span class="${n > p.limit ? 'over' : 'muted'}">${p.label} ${n}/${p.limit}</span>`; }).join('') +
-    `<span class="${ytTitle().length > 100 ? 'over' : 'muted'}">YouTube title ${$('#title').value.trim() ? $('#title').value.length : ytTitle().length}/100</span>`;
-}
-function renderFileInfo() {
-  const f = media.file; if (!f) return;
-  const [rw, rh] = rotDims();
-  const chips = [`<span class="chip ok">✓ Original quality — not re-encoded</span>`, `<span class="chip">${fmtSize(f.size)}</span>`];
-  if (rw) chips.push(`<span class="chip">${rw}×${rh}</span>`, `<span class="chip">${fmtTime(media.duration)}</span>`, `<span class="chip">${orientation() === 'horizontal' ? 'Horizontal' : orientation() === 'square' ? 'Square' : 'Vertical'}</span>`);
-  if (media.rotation) chips.push(`<span class="chip">Rotated ${media.rotation}°</span>`);
-  if (!media.playable) chips.push(`<span class="chip warn">This browser can't preview this file (often iPhone HEVC). It still uploads in full quality.</span>`);
-  $('#fileinfo').innerHTML = chips.join('');
-}
-function updatePostState(errs) {
-  const btn = $('#postBtn'), hint = $('#postHint');
-  const label = when === 'later' ? 'Schedule' : 'Post';
-  if (!media.file) { btn.disabled = true; hint.textContent = 'Add a video to get started.'; btn.textContent = label + ' now'; return; }
-  if (!selected.size) { btn.disabled = true; hint.textContent = 'Pick at least one account.'; return; }
-  btn.disabled = errs > 0;
-  hint.textContent = errs ? 'Fix the red items in Checks first.' : `${selected.size} post${selected.size>1?'s':''} ready${media.uploading ? ' · finishing file prep…' : ''}`;
-  btn.textContent = `${label} to ${selected.size} account${selected.size>1?'s':''}`;
-}
-let renderQueued = false;
-function renderAll() {
-  if (renderQueued) return; renderQueued = true;
-  requestAnimationFrame(() => {
-    renderQueued = false;
-    renderTagBox(); renderTagPlan(); renderCounts(); renderFileInfo(); renderPreview();
-    const { errs } = runChecks(); updatePostState(errs);
-  });
-}
-
-// ================= when / schedule =================
-$$('#whenSeg button').forEach(b => b.onclick = () => {
-  $$('#whenSeg button').forEach(x => x.classList.toggle('on', x === b)); when = b.dataset.v;
-  $('#schedAt').classList.toggle('hidden', when !== 'later'); $('#schedNote').classList.toggle('hidden', when !== 'later');
-  if (when === 'later' && !$('#schedAt').value) { const d = new Date(Date.now() + 3600e3); d.setMinutes(0, 0, 0); $('#schedAt').value = new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0, 16); }
-  renderAll();
-});
-$('#schedAt').onchange = renderAll;
-['#igCollab'].forEach(s => $(s).addEventListener('input', renderAll));
-['#ytShorts'].forEach(s => $(s).addEventListener('change', renderAll));
-
-// ================= posting =================
-let audioCtx;
-function ding() {
-  try {
-    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    [880, 1318.5].forEach((f, i) => {
-      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-      o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(audioCtx.destination);
-      const t0 = audioCtx.currentTime + i * 0.18;
-      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.9);
-      o.start(t0); o.stop(t0 + 1);
-    });
-  } catch {}
-}
-function notify(title, body) {
-  ding();
-  try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body }); } catch {}
-  const old = 'OIM Social Hub'; let n = 0;
-  const iv = setInterval(() => { document.title = n++ % 2 ? old : '🔔 ' + title; if (n > 12 || document.hasFocus()) { clearInterval(iv); document.title = old; } }, 800);
-}
-function collectOptions() {
-  return {
-    youtube: { privacy: $('#ytPrivacy').value, categoryId: $('#ytCat').value, madeForKids: $('#ytKids').checked, notifySubscribers: $('#ytNotify').checked, tags: $('#ytTags').checked ? tagPlan('youtube').used.concat(tagPlan('youtube').inCap) : [] },
-    tiktok: { privacy: $('#ttPrivacy').value, disableComment: $('#ttNoComment').checked, disableDuet: $('#ttNoDuet').checked, disableStitch: $('#ttNoStitch').checked, brandOrganic: $('#ttBrandOrganic').checked, brandContent: $('#ttBrandContent').checked, aiGenerated: $('#ttAI').checked },
-    facebook: { format: orientation() === 'horizontal' ? 'video' : 'reel' },
-    instagram: { shareToFeed: $('#igFeed').checked, collaborators: $('#igCollab').value.split(',').map(s => s.trim().replace(/^@/, '')).filter(Boolean) },
-  };
-}
-$('#postBtn').onclick = async () => {
-  try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch {}
-  try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); } catch {}
-  const btn = $('#postBtn'); btn.disabled = true; btn.textContent = 'Starting…';
-  try {
-    const videoId = media.videoId || await media.uploadPromise;
-    if (!videoId) throw new Error('The video is not ready yet.');
-    if (media.coverBlob && !media.coverId) {
-      const r = await fetch('/api/media?kind=cover&name=cover.jpg', { method:'PUT', headers:{'Content-Type':'image/jpeg'}, body: media.coverBlob });
-      media.coverId = (await r.json()).id;
-    }
-    const captions = {}; PLATFORMS.forEach(p => captions[p.id] = finalCaption(p.id));
-    const body = {
-      videoId, videoMime: guessMime(media.file), duration: media.duration,
-      coverId: media.coverBlob ? media.coverId : null, coverSource: media.coverSource === 'image' ? 'image' : 'frame', coverFrameMs: media.coverFrameMs,
-      orientation: orientation(), caption: $('#caption').value, captions, title: ytTitle(),
-      targets: [...selected].map(k => { const [clientId, platform] = k.split(':'); return { clientId, platform }; }),
-      options: collectOptions(),
-    };
-    if (when === 'later') body.scheduleAt = new Date($('#schedAt').value).getTime();
-    const res = await api('/api/publish', body);
-    if (res.scheduled) { toast('Scheduled ✓'); refreshQueueCount(); show('queue'); }
-    else watchJob(res.jobId);
-  } catch (e) { alert(e.message); }
-  renderAll();
-};
-const label = p => (PLATFORMS.find(x => x.id === p) || {}).label || p;
-function jobRows(targets) {
-  return targets.map(t => `
-    <div class="job ${t.status}">
-      <div class="top"><span class="badge b-${t.platform}">${ICONS[t.platform]}</span><b>${esc(t.clientName)} · ${label(t.platform)}</b><span class="st ${t.status}">${t.status}</span></div>
-      <div class="muted small" style="margin-top:6px">${esc(t.message)} ${t.url ? `· <a href="${esc(t.url)}" target="_blank" rel="noopener">View post ↗</a>` : ''}</div>
-      ${(t.warnings || []).map(w => `<div class="warnline">⚠ ${esc(w)}</div>`).join('')}
-      <div class="bar"><i style="width:${t.status === 'error' ? 100 : t.progress}%"></i></div>
-    </div>`).join('');
-}
-const notified = new Set(store.get('notified', []));
-function watchJob(jobId) {
-  $('#progress').classList.add('show'); $('#progTitle').textContent = 'Posting…';
-  const tick = async () => {
-    const job = await api(`/api/jobs/${jobId}`).catch(() => null);
-    if (!job) return setTimeout(tick, 2000);
-    $('#progList').innerHTML = jobRows(job.targets);
-    if (job.finished) {
-      const ok = job.targets.filter(t => t.status === 'done').length, bad = job.targets.length - ok;
-      $('#progTitle').textContent = bad ? `Done — ${ok} posted, ${bad} need attention` : `All ${ok} posted 🎉`;
-      if (!notified.has(job.id)) { notified.add(job.id); store.set('notified', [...notified].slice(-200)); notify(bad ? 'Posting needs attention' : 'All posts are live', `${ok} posted${bad ? `, ${bad} failed` : ''}`); }
-    } else setTimeout(tick, 1500);
-  };
-  tick();
-}
-$('#progClose').onclick = () => $('#progress').classList.remove('show');
-
-// ================= queue & history =================
-function targetPills(ts) { return ts.map(t => `<span class="tp ${t.status || ''}"><span class="badge b-${t.platform}">${ICONS[t.platform]}</span>${esc(t.clientName || '')}${t.url ? ` <a href="${esc(t.url)}" target="_blank" rel="noopener">↗</a>` : ''}</span>`).join(''); }
-const fmtWhen = ms => { const d = new Date(ms); return `${d.toLocaleDateString([], { weekday:'short', month:'short', day:'numeric' })}<small>${d.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' })}</small>`; };
-async function loadQueue() {
-  const q = await api('/api/queue').catch(() => ({ scheduled:[], history:[] }));
-  $('#schedList').innerHTML = q.scheduled.length ? q.scheduled.map(i => `
-    <div class="qitem">${i.coverId ? `<img src="/media/${esc(i.coverId)}" alt="">` : ''}
-      <div class="when">${fmtWhen(i.runAt)}</div>
-      <div class="what"><div class="cap">${esc(i.caption || '(no caption)')}</div>${targetPills(i.targets)}
-        <div class="row" style="margin-top:8px;gap:6px"><button class="btn small" data-now="${i.id}">Post now</button><button class="btn small ghost danger" data-cancel="${i.id}">Cancel</button></div></div>
-    </div>`).join('') : '<div class="empty">Nothing scheduled.<br><span class="small">Choose “Schedule” in step 6 when creating a post.</span></div>';
-  $('#histList').innerHTML = q.history.length ? q.history.map(h => {
-    const done = h.targets.filter(t => t.status === 'done').length, err = h.targets.filter(t => t.status === 'error').length;
-    const st = !h.finished ? '<span class="st uploading">posting…</span>' : err ? `<span class="st error">${err} failed</span>` : `<span class="st done">${done} posted</span>`;
-    return `<div class="qitem">${h.coverId ? `<img src="/media/${esc(h.coverId)}" alt="" onerror="this.remove()">` : ''}<div class="when">${fmtWhen(h.created)}</div>
-      <div class="what"><div class="row" style="gap:8px">${st}${h.scheduledFor ? '<span class="st scheduled">scheduled</span>' : ''}</div><div class="cap" style="margin-top:4px">${esc(h.caption || '(no caption)')}</div>${targetPills(h.targets)}
-      ${h.targets.filter(t => t.status === 'error').map(t => `<div class="warnline" style="color:var(--err)">${esc(t.clientName)} · ${label(t.platform)}: ${esc(t.message)}</div>`).join('')}
-      <div style="margin-top:6px"><button class="btn small ghost" data-open="${h.id}">Details</button></div></div></div>`;
-  }).join('') : '<div class="empty">No posts yet.</div>';
-  $$('[data-now]').forEach(b => b.onclick = async () => { const r = await api('/api/queue', { action:'now', id:b.dataset.now }); watchJob(r.jobId); loadQueue(); refreshQueueCount(); });
-  $$('[data-cancel]').forEach(b => b.onclick = async () => { if (confirm('Cancel this scheduled post?')) { await api('/api/queue', { action:'cancel', id:b.dataset.cancel }); loadQueue(); refreshQueueCount(); } });
-  $$('[data-open]').forEach(b => b.onclick = () => watchJob(b.dataset.open));
-}
-$('#clearHist').onclick = async () => { if (confirm('Clear the posting history? (Posts stay live — this only clears the list.)')) { await api('/api/history/clear', {}); loadQueue(); } };
-async function refreshQueueCount() {
-  const q = await api('/api/queue').catch(() => null); if (!q) return;
-  $('#qCount').textContent = q.scheduled.length; $('#qCount').classList.toggle('hidden', !q.scheduled.length);
-  // ding for scheduled posts that finished while you were away
-  for (const h of q.history) {
-    if (h.finished && h.scheduledFor && !notified.has(h.id)) {
-      notified.add(h.id); store.set('notified', [...notified].slice(-200));
-      const ok = h.targets.filter(t => t.status === 'done').length;
-      notify('Scheduled post went out', `${ok} of ${h.targets.length} posted`);
-    }
-  }
-  if (!$('#view-queue').classList.contains('hidden')) loadQueue();
-}
-setInterval(refreshQueueCount, 15000);
-
-// ================= accounts =================
-function renderAccounts() {
-  const c = state.configured, missing = [];
-  if (!c.youtube) missing.push('YouTube'); if (!c.tiktok) missing.push('TikTok'); if (!c.meta) missing.push('Facebook/Instagram');
-  $('#setupNote').innerHTML = missing.length ? `<div class="note warn" style="margin-bottom:16px">Finish <a href="#" data-go="setup">Setup</a> for <b>${missing.join(', ')}</b> before connecting those accounts.</div>` : '';
-  $$('[data-go]').forEach(a => a.onclick = e => { e.preventDefault(); show(a.dataset.go); });
-  $('#acctList').innerHTML = state.clients.map(cl => `
-    <div class="card" data-id="${cl.id}">
-      <div class="row" style="margin-bottom:4px;flex-wrap:nowrap">
-        <input type="color" value="${esc(cl.color)}" data-act="color" title="Client color" style="width:28px;height:28px;border:0;background:none;padding:0;cursor:pointer;flex:none">
-        <input type="text" value="${esc(cl.name)}" data-act="rename" style="background:none;border:1px solid transparent;font-weight:700;font-size:16px;padding:4px 6px">
-        <button class="btn small ghost danger" data-act="delete" title="Remove client">✕</button>
-      </div>
-      ${[['youtube','YouTube','youtube'],['tiktok','TikTok','tiktok'],['meta','Facebook + Instagram','meta']].map(([key,lab,auth]) => {
-        const conn = key === 'meta' ? cl.connections.facebook : cl.connections[key];
-        const sub = key === 'meta' && conn.connected ? `FB: ${esc(conn.name)} · IG: ${cl.connections.instagram.connected ? '@' + esc(cl.connections.instagram.name) : '<span style="color:var(--warn)">not linked</span>'}` : (conn.connected ? esc(conn.name) : 'Not connected');
-        const badge = key === 'meta' ? `<span class="badge b-facebook">${ICONS.facebook}</span><span class="badge b-instagram" style="margin-left:-14px;border:2px solid #fff">${ICONS.instagram}</span>` : `<span class="badge b-${key}">${ICONS[key]}</span>`;
-        return `<div class="conn">${badge}<div class="name">${lab}<small>${sub}</small></div>
-          ${conn.connected ? `<button class="btn small ghost" data-act="disconnect" data-p="${key}">Disconnect</button><button class="btn small" data-act="connect" data-p="${auth}">Reconnect</button>` : `<button class="btn small primary" data-act="connect" data-p="${auth}">Connect</button>`}
-        </div>`;
-      }).join('')}
-      ${cl.metaPages.length > 1 ? `<div style="margin-top:8px"><label class="f" style="font-size:12px">Facebook Page to post to</label><select data-act="page">${cl.metaPages.map(p => `<option value="${p.id}" ${p.id===cl.selectedPageId?'selected':''}>${esc(p.name)}${p.ig?` (IG @${esc(p.ig)})`:''}</option>`).join('')}</select></div>` : ''}
-    </div>`).join('');
-  $$('#acctList [data-act]').forEach(el => {
-    const id = el.closest('[data-id]').dataset.id, act = el.dataset.act;
-    const after = s => { state = s; renderTargets(); renderAccounts(); renderSetup(); renderAll(); };
-    if (act === 'rename') el.onchange = () => api('/api/clients', { action:'rename', id, name: el.value }).then(after);
-    if (act === 'color') el.onchange = () => api('/api/clients', { action:'rename', id, color: el.value }).then(after);
-    if (act === 'delete') el.onclick = () => confirm('Remove this client and its saved logins from the Hub?') && api('/api/clients', { action:'delete', id }).then(after);
-    if (act === 'disconnect') el.onclick = () => api('/api/disconnect', { clientId:id, platform: el.dataset.p }).then(after);
-    if (act === 'page') el.onchange = () => api('/api/select-page', { clientId:id, pageId: el.value }).then(after);
-    if (act === 'connect') el.onclick = () => connect(id, el.dataset.p);
-  });
-}
-let pollConnect;
-function connect(clientId, platform) {
-  if (!{ youtube: state.configured.youtube, tiktok: state.configured.tiktok, meta: state.configured.meta }[platform]) { show('setup'); toast('Finish this platform in Setup first'); return; }
-  window.open(`/auth/${platform}/start?client=${encodeURIComponent(clientId)}`, 'oimauth', 'width=560,height=760');
-  clearInterval(pollConnect); let n = 0;
-  pollConnect = setInterval(() => { refresh(); if (++n > 60) clearInterval(pollConnect); }, 3000);
-}
-window.addEventListener('message', e => { if (e.data === 'oim-auth-done') refresh(); });
-window.addEventListener('focus', () => refresh().catch(() => {}));
-$('#addClient').onclick = () => {
-  const name = prompt('Client name:', 'New client'); if (!name) return;
-  const colors = ['#3DBCCA','#F28C6B','#8B7CF6','#F5B841','#4CAF7D','#E86A92'];
-  api('/api/clients', { action:'add', name, color: colors[state.clients.length % colors.length] }).then(s => { state = s; renderTargets(); renderAccounts(); renderSetup(); });
-};
-
-// ================= setup wizard =================
-let settingsCache = null, openStep = null;
-async function loadSettingsIntoSetup() { settingsCache = await api('/api/settings'); renderSetup(); }
-function copyBtn(text) { return `<div class="copyrow"><code>${esc(text)}</code><button class="btn small" data-copy="${esc(text)}">Copy</button></div>`; }
-function stepsDef() {
-  const s = settingsCache || { redirectUri: state.redirectUri, google:{}, tiktok:{}, meta:{} };
-  const R = s.redirectUri || '';
-  const anyConn = state.clients.some(c => Object.values(c.connections).some(x => x.connected));
-  return [
-    { id:'run', title:'The Hub is running', desc:'You\'re looking at it!', done:true, body:`
-      <p>OIM Social Hub runs on this computer at ${copyBtn('http://localhost:' + (state.port || 5757))} Bookmark that address. To start it again later, double-click <b>Start Social Hub</b> in the folder.</p>` },
-    { id:'relay', title:'Put the login page on your website', desc:'One small file so TikTok, Google & Meta can hand logins back to the Hub', done: state.relayChecked, body:`
-      <ol>
-        <li><a class="btn small" href="/download/relay">⬇ Download the login page</a> (it's called <code>index.html</code>).</li>
-        <li>On your website, make a folder named <b>oauth</b> and put the file inside it. On Netlify: add the folder to your site's files and redeploy (or drag the site folder into Netlify Drop).</li>
-        <li>Type your page's address below — for example <code>https://ocean-in-motion.com/oauth/</code> — then click <b>Save &amp; check</b>.</li>
-      </ol>
-      <label class="f">Your login page address (Redirect URL)</label>
-      <div class="row" style="flex-wrap:nowrap"><input type="text" id="setRedirect" value="${esc(R.startsWith('http://localhost') ? '' : R)}" placeholder="https://ocean-in-motion.com/oauth/"><button class="btn primary" id="checkRelay">Save &amp; check</button></div>
-      <div class="result" id="relayResult">${state.relayChecked ? '<span class="result ok">✓ Found your login page</span>' : ''}</div>` },
-    { id:'google', title:'Connect YouTube (Google)', desc:'Create a free Google Cloud app and paste 2 keys', done: state.configured.youtube, body:`
-      <ol>
-        <li>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud → New project</a>. Name it <b>OIM Social Hub</b> → Create.</li>
-        <li>Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a> → click <b>Enable</b>.</li>
-        <li>Open <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth Platform</a> → <b>Get started</b>. App name: OIM Social Hub · your email · Audience: <b>External</b>.</li>
-        <li>Under <b>Audience</b>, click <b>Publish app</b> so it's “In production” (otherwise Google logs you out every 7 days). When you connect you'll see “Google hasn't verified this app” — click <b>Advanced → Go to OIM Social Hub</b>. That's normal for a private tool.</li>
-        <li>Under <b>Clients</b> → <b>Create client</b> → type <b>Web application</b>. Under <b>Authorized redirect URIs</b> add:${copyBtn(R)}</li>
-        <li>Copy the <b>Client ID</b> and <b>Client secret</b> into the boxes below.</li>
-      </ol>
-      <div class="opts" style="margin-top:0"><div><label class="f">Client ID</label><input type="text" id="sGId" value="${esc(s.google.clientId || '')}"></div><div><label class="f">Client secret</label><input type="password" id="sGSec" value="${esc(s.google.clientSecret || '')}"></div></div>
-      <button class="btn primary" data-save="google" style="margin-top:12px">Save YouTube keys</button>` },
-    { id:'tiktok', title:'Connect TikTok', desc:'Create a free TikTok developer app and paste 2 keys', done: state.configured.tiktok, body:`
-      <ol>
-        <li>Sign in at <a href="https://developers.tiktok.com/apps" target="_blank" rel="noopener">TikTok for Developers → Manage apps</a> → <b>Connect an app</b>. Name: OIM Social Hub.</li>
-        <li>Fill in the app icon, category, description, and your <b>Terms</b> and <b>Privacy Policy</b> links (pages on ocean-in-motion.com).</li>
-        <li>Click <b>Add products</b> → add <b>Login Kit</b> and <b>Content Posting API</b>. In Content Posting API, turn on <b>Direct Post</b>.</li>
-        <li>In Login Kit, add this <b>Redirect URI</b>:${copyBtn(R)}</li>
-        <li>Under <b>Scopes</b>, make sure <code>user.info.basic</code> and <code>video.publish</code> are on.</li>
-        <li>Copy the <b>Client key</b> and <b>Client secret</b> (top of the app page) into the boxes below.</li>
-      </ol>
-      <div class="opts" style="margin-top:0"><div><label class="f">Client key</label><input type="text" id="sTId" value="${esc(s.tiktok.clientKey || '')}"></div><div><label class="f">Client secret</label><input type="password" id="sTSec" value="${esc(s.tiktok.clientSecret || '')}"></div></div>
-      <button class="btn primary" data-save="tiktok" style="margin-top:12px">Save TikTok keys</button>
-      <p class="muted small">Until TikTok approves the app, posts arrive as “Only me” — submit it for review once everything works.</p>` },
-    { id:'meta', title:'Connect Facebook + Instagram (Meta)', desc:'One Meta app covers both — paste 2 keys', done: state.configured.meta, body:`
-      <ol>
-        <li>Open <a href="https://developers.facebook.com/apps/creation/" target="_blank" rel="noopener">Meta for Developers → Create app</a>. Name: OIM Social Hub. Pick the use cases <b>Manage everything on your Page</b> and <b>Manage messaging &amp; content on Instagram</b> (or app type <b>Business</b>).</li>
-        <li>Go to <b>Facebook Login for Business → Settings</b> and add to <b>Valid OAuth Redirect URIs</b>:${copyBtn(R)}</li>
-        <li>Go to <b>App roles → Roles → Add people → Testers</b> and add each client's Facebook login. They accept at <a href="https://developers.facebook.com/requests" target="_blank" rel="noopener">developers.facebook.com/requests</a>. (Skip anyone whose Page you already manage from your own Facebook.)</li>
-        <li>Make sure each client's Instagram is a <b>Business or Creator</b> account linked to their Facebook Page.</li>
-        <li>Go to <b>App settings → Basic</b> and copy the <b>App ID</b> and <b>App secret</b> into the boxes below.</li>
-      </ol>
-      <div class="opts" style="margin-top:0"><div><label class="f">App ID</label><input type="text" id="sMId" value="${esc(s.meta.appId || '')}"></div><div><label class="f">App secret</label><input type="password" id="sMSec" value="${esc(s.meta.appSecret || '')}"></div>
-      <div><label class="f">Graph API version <span class="muted">(leave as is)</span></label><input type="text" id="sGraph" value="${esc(s.graphVersion || 'v25.0')}"></div></div>
-      <button class="btn primary" data-save="meta" style="margin-top:12px">Save Meta keys</button>` },
-    { id:'clients', title:'Connect your clients', desc:'Name each client and sign in to their accounts', done: anyConn, body:`
-      <ol>
-        <li>Go to <a href="#" data-go="accounts">Accounts</a>. Rename Client 1/2/3 (click the name) and pick a color.</li>
-        <li>Click <b>Connect</b> next to each platform and sign in with <b>that client's</b> login. Tip: use a private/incognito window per client if you're signed into another account.</li>
-        <li>Come back to <a href="#" data-go="create">Create</a>, post a test video to each client, and you're done. 🎉</li>
-      </ol>` },
-  ];
-}
-function renderSetup() {
-  const steps = stepsDef();
-  const done = steps.filter(s => s.done).length;
-  $('#ringArc').style.strokeDashoffset = 238.8 * (1 - done / steps.length);
-  $('#ringTxt').textContent = `${done}/${steps.length}`;
-  $('#setupPill').textContent = `${done}/${steps.length}`; $('#setupPill').classList.toggle('hidden', done === steps.length);
-  if (openStep === null) openStep = (steps.find(s => !s.done) || {}).id || null;
-  // keep typed values while re-rendering
-  const keepVals = {}; $$('#steps input').forEach(i => { if (i.id) keepVals[i.id] = i.value; });
-  $('#steps').innerHTML = steps.map((s, i) => `
-    <div class="step ${s.done ? 'done' : ''} ${openStep === s.id ? 'open' : ''}" data-step="${s.id}">
-      <div class="sh"><div class="num">${s.done ? '✓' : i+1}</div><div><h4>${s.title}</h4><p>${s.desc}</p></div><span class="status">${s.done ? 'Done' : 'To do'}</span></div>
-      <div class="sb">${s.body}</div>
-    </div>`).join('');
-  Object.entries(keepVals).forEach(([k, v]) => { const el = document.getElementById(k); if (el) el.value = v; });
-  $$('#steps .sh').forEach(h => h.onclick = () => { const id = h.parentElement.dataset.step; openStep = openStep === id ? '' : id; renderSetup(); });
-  $$('#steps [data-copy]').forEach(b => b.onclick = () => { navigator.clipboard.writeText(b.dataset.copy).then(() => toast('Copied')).catch(() => toast('Select and copy it manually')); });
-  $$('#steps [data-go]').forEach(a => a.onclick = e => { e.preventDefault(); show(a.dataset.go); });
-  $$('#steps [data-save]').forEach(b => b.onclick = async () => {
-    const g = b.dataset.save, body = {};
-    if (g === 'google') body.google = { clientId: $('#sGId').value, clientSecret: $('#sGSec').value };
-    if (g === 'tiktok') body.tiktok = { clientKey: $('#sTId').value, clientSecret: $('#sTSec').value };
-    if (g === 'meta') { body.meta = { appId: $('#sMId').value, appSecret: $('#sMSec').value }; body.graphVersion = $('#sGraph').value; }
-    await api('/api/settings', body); toast('Saved ✓');
-    openStep = null; await refresh(); await loadSettingsIntoSetup();
-  });
-  const cr = $('#checkRelay');
-  if (cr) cr.onclick = async () => {
-    cr.disabled = true; cr.textContent = 'Checking…';
-    await api('/api/settings', { redirectUri: $('#setRedirect').value });
-    const r = await api('/api/check-relay', {});
-    $('#relayResult').innerHTML = r.ok ? '<span class="result ok">✓ Found your login page — nice!</span>' : `<span class="result err">✕ ${esc(r.reason)}</span>`;
-    cr.disabled = false; cr.textContent = 'Save & check';
-    if (r.ok) { openStep = null; setTimeout(async () => { await refresh(); await loadSettingsIntoSetup(); }, 900); }
-    else { settingsCache = await api('/api/settings'); }
-  };
-}
-
-// ================= drafts =================
-function saveDraft() {
-  store.set('draft', { title: $('#title').value, caption: $('#caption').value, tagOn: $$('.tagOn').map(c => c.checked) });
-  store.set('tags', tags);
-  $('#draftNote').textContent = 'Draft saved';
-  clearTimeout(saveDraft.t); saveDraft.t = setTimeout(() => $('#draftNote').textContent = '', 1500);
-}
-(function restoreDraft() {
-  const d = store.get('draft', null);
-  if (d) { $('#title').value = d.title || ''; $('#caption').value = d.caption || ''; (d.tagOn || []).forEach((v, i) => { const c = $$('.tagOn')[i]; if (c) c.checked = v; }); }
-})();
-
-// ================= boot =================
-(async function boot() {
-  try { library = await api('/api/library'); } catch {}
-  renderTemplates(); renderGroups();
-  await refresh().catch(() => {});
-  await loadSettingsIntoSetup().catch(() => {});
-  refreshQueueCount();
-  const steps = stepsDef();
-  if (!steps.slice(1, 5).some(s => s.done) && !store.get('seenSetup', false)) { store.set('seenSetup', true); show('setup'); }
-  renderAll();
-})();
-</script>
+<script src="/app.js"></script>
 </body>
 </html>

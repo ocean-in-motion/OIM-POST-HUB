@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · OIM Social Hub</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="auth">
+  <div class="art">
+    <div class="row" style="gap:12px;font-weight:800;letter-spacing:1.6px"><img src="/logo-white.png" alt="" style="width:40px;height:40px">OIM SOCIAL HUB</div>
+    <div>
+      <h2>Post once. Show up everywhere — in full quality.</h2>
+      <p>Upload one video and publish it to YouTube, TikTok, Instagram and Facebook without the compression.</p>
+      <ul>
+        <li><span>✓</span>Original-quality uploads</li>
+        <li><span>✓</span>Live previews for every platform</li>
+        <li><span>✓</span>Hashtags that follow each app's rules</li>
+        <li><span>✓</span>Scheduling &amp; a posting calendar</li>
+      </ul>
+    </div>
+    <div class="small" style="opacity:.75">by Ocean In Motion</div>
+    <img class="waves" src="/logo-white.png" alt="">
+  </div>
+  <div class="form">
+    <div class="box">
+      <img src="/logo.png" alt="" style="width:52px;height:52px">
+      <h1 id="title">Welcome back</h1>
+      <p class="muted" id="sub" style="margin:0">Sign in to your Social Hub.</p>
+      <form id="form" autocomplete="on">
+        <div class="fld" id="fName"><label class="f" for="name">Your name</label><input type="text" id="name" autocomplete="name"></div>
+        <div class="fld" id="fEmail"><label class="f" for="email">Email</label><input type="email" id="email" autocomplete="email" required></div>
+        <div class="fld" id="fPass"><label class="f" for="password">Password</label><input type="password" id="password" autocomplete="current-password" required minlength="8"></div>
+        <div class="fld hidden" id="fCode"><input type="hidden" id="code"></div>
+        <div class="err" id="err" role="alert"></div>
+        <button class="btn primary lg" style="width:100%;margin-top:6px" id="go" type="submit">Sign in</button>
+      </form>
+      <p class="muted small" id="foot" style="margin-top:18px">Forgot your password? Double-click <b>Reset Password</b> in the Hub folder.</p>
+    </div>
+  </div>
+</div>
+<script src="/login.js"></script>
+</body>
+</html>
