@@ -137,6 +137,9 @@ $$('[data-view]').forEach(b => b.addEventListener('click', () => show(b.dataset.
 // ================= me menu =================
 function renderMe() {
   if (!state.user) return;
+  const local = state.loginRequired === false;
+  $('#pwBtn').classList.toggle('hidden', local); $('#logoutBtn').classList.toggle('hidden', local); $('#mLogout').classList.toggle('hidden', local);
+  if (local) { $('#meName').textContent = state.user.name; $('#meRole').textContent = 'Running on this computer'; $('#meAv').textContent = (state.user.name || 'O')[0].toUpperCase(); return; }
   $('#meName').textContent = state.user.name; $('#meRole').textContent = state.user.email;
   $('#meAv').textContent = (state.user.name || '?')[0].toUpperCase();
 }
@@ -896,7 +899,7 @@ function stepsDef() {
   const R = s.redirectUri || '';
   const anyConn = state.clients.some(c => Object.values(c.connections).some(x => x.connected));
   return [
-    { id:'run', title:'Your Hub is running', desc:'You\'re signed in and looking at it', done:true, body:`
+    { id:'run', title:'Your Hub is running', desc:'You\'re looking at it!', done:true, body:`
       <p>Your Hub lives at ${copyRow(state.baseUrl || location.origin)} Bookmark it. ${state.hosted ? '' : 'To start it again later, double-click <b>Start Social Hub</b> in the Hub folder.'}</p>` },
     state.hosted ? { id:'relay', title:'Login address', desc:'Your Hub is online, so logins come straight back here', done:true, body:`<p>Use this address wherever the steps below say <b>Redirect URL</b>:</p>${copyRow(R)}` } :
     { id:'relay', title:'Put the login page on your website', desc:'One small file so TikTok, Google & Meta can hand logins back to the Hub', done: state.relayChecked, body:`

@@ -13,7 +13,7 @@
 - **Hashtags that register.** It cleans up tags (removes spaces and symbols that break links) and follows each app's limits. Instagram allows 5, TikTok shows a 5 cap, and YouTube ignores *all* hashtags if there are more than 60. You can save hashtag sets for each client.
 - **Live previews** of how the post looks on TikTok, Instagram Reels, YouTube (Shorts or regular) and Facebook (Reel or feed post).
 - **Checks** that catch problems before you post: caption length, file size, video length, aspect ratio and hashtag limits.
-- **Your own login** with a clean sign-in screen. Your keys and account logins are **encrypted** on disk.
+- **Private by design.** It only answers your own computer, and your keys and account logins are **encrypted** on disk. A sign-in screen turns on automatically if you ever run it online.
 - **Calendar**: a month view of scheduled and published posts. Click any post to reschedule it, post it now, or cancel it.
 - **Light and dark mode**, a sidebar layout, and a phone-friendly view.
 - **Extras:** scheduling, caption templates, an emoji bar, a different caption per platform, Instagram collaborators, TikTok privacy and AI-content labels, YouTube category, visibility and tags. Your draft autosaves, and you get a **ding** when posts finish.
@@ -22,9 +22,9 @@
 |---|---|
 | ![Previews](docs/preview-platforms.png) | ![Hashtags](docs/preview-hashtags.png) |
 
-| Calendar (dark mode) | Sign in |
+| Calendar (dark mode) | Dark mode |
 |---|---|
-| ![Calendar](docs/preview-dark-calendar.png) | ![Sign in](docs/preview-login.png) |
+| ![Calendar](docs/preview-dark-calendar.png) | ![Dark mode](docs/preview-dark-create.png) |
 
 ---
 
@@ -50,11 +50,11 @@ Plan on about an hour. Most of it is filling in forms on Google, TikTok and Meta
 
 Your browser opens to **http://localhost:5757**. Bookmark it.
 
-**The first time, you'll create your login** (name, email, password). After that you stay signed in for 30 days. Keep the small black window open while you use the Hub, because closing it stops the Hub.
+It opens straight to **Create post**. No sign-in is needed, because the Hub only answers your own computer. Keep the small black window open while you use it, because closing it stops the Hub.
 
 **Optional (Windows): start automatically.** Double-click **`Run at Startup (Windows).bat`** once. The Hub will then start quietly every time you sign in to Windows, so scheduled posts go out even if you forget to open it. Run the file again to turn this off.
 
-**Forgot your password?** Double-click **`Reset Password (Windows).bat`** (or the Mac version) in the Hub folder.
+*(Want a sign-in screen anyway? Start it with `REQUIRE_LOGIN=1`. If you ever run the Hub online, sign-in turns on automatically, and **`Reset Password`** in the folder resets it.)*
 
 ## Step 4: Put the login page on your website
 Google, TikTok and Meta need a secure **https** web address to send logins back to. This small page passes them to the Hub on your computer. It contains no passwords or keys.
@@ -165,9 +165,7 @@ Scheduled posts go out **from your computer**, so the computer needs to be on an
 | "Couldn't reach …" | Check your internet connection and try again |
 | Setup step 2 won't turn green | Open your Redirect URL in a browser. It should say "Finishing login…". Use the final address, including the trailing `/` |
 
-| Dark mode | Accounts |
-|---|---|
-| ![Dark mode](docs/preview-dark-create.png) | ![Accounts](docs/preview-accounts.png) |
+![Accounts](docs/preview-accounts.png)
 
 ## Why it runs on your computer (and is free)
 The Hub needs a running program to upload your videos. GitHub stores the code but can't run it, and free online hosts erase saved data whenever they restart. Running it on your own computer costs nothing, keeps your logins private, and sends videos straight from your computer to each platform at full quality. If you ever want it online (so it posts while your computer is off), it already supports that: set `PUBLIC_URL`, `HOST=0.0.0.0` and `SECRET_KEY` on a paid host with persistent storage.

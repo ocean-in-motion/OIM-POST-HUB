@@ -26,6 +26,15 @@ const SECURE = PUBLIC_URL.startsWith('https://');
 const BASE_URL = PUBLIC_URL || `http://localhost:${PORT}`;
 const MAX_UPLOAD = Number(process.env.MAX_UPLOAD_MB || 4096) * 1048576;
 const ALLOWED_ORIGINS = new Set([BASE_URL, `http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`]);
+const ALLOWED_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
+// Sign-in is only needed when the Hub is online. On your own computer it opens straight to the app
+// (set REQUIRE_LOGIN=1 to turn sign-in back on locally).
+const LOGIN_REQUIRED = HOSTED || process.env.REQUIRE_LOGIN === '1';
+function localOwner() {
+  let u = store.getUsers()[0];
+  if (!u) { u = auth.createUser({ email: 'owner@localhost.local', name: 'Ocean', password: crypto.randomBytes(24).toString('hex'), role: 'admin' }); claimLegacyData(u.id); }
+  return u;
+}
 const PLATFORM_IDS = ['youtube', 'tiktok', 'instagram', 'facebook'];
 
 const oauthStates = new Map(); // state -> { clientId, userId, platform, created }
@@ -122,6 +131,7 @@ function publicState(user) {
   return {
     user: auth.publicUser(user),
     isAdmin: isAdmin(user),
+    loginRequired: LOGIN_REQUIRED,
     clients,
     configured: { youtube: !!(s.google.clientId && s.google.clientSecret), tiktok: !!(s.tiktok.clientKey && s.tiktok.clientSecret), meta: !!(s.meta.appId && s.meta.appSecret) },
     hosted: HOSTED,
@@ -258,11 +268,14 @@ async function handle(req, res) {
   const p = url.pathname;
   const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
   try {
+    // Local mode: only answer requests addressed to this computer (blocks DNS-rebinding tricks).
+    if (!HOSTED && !ALLOWED_HOSTS.has(String(req.headers.host || '').toLowerCase())) return send(res, 403, 'Blocked');
     // Block cross-site writes.
     if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers.origin && !ALLOWED_ORIGINS.has(req.headers.origin)) return send(res, 403, { error: 'Blocked' });
 
     const cookies = auth.parseCookies(req.headers.cookie);
-    const user = auth.getSessionUser(cookies.oim_session);
+    const user = LOGIN_REQUIRED ? auth.getSessionUser(cookies.oim_session) : localOwner();
+    if (!LOGIN_REQUIRED && (p === '/login' || p === '/login.html')) { res.writeHead(302, { Location: '/', ...SECURITY_HEADERS }); return res.end(); }
 
     // ---- public ----
     if (p === '/healthz') return send(res, 200, { ok: true });
