@@ -11,6 +11,7 @@ const { URL } = require('url');
 const platforms = require('./lib/platforms');
 const store = require('./lib/store');
 const auth = require('./lib/auth');
+const passkey = require('./lib/passkey');
 const mp4rotate = require('./lib/mp4rotate');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -27,14 +28,14 @@ const BASE_URL = PUBLIC_URL || `http://localhost:${PORT}`;
 const MAX_UPLOAD = Number(process.env.MAX_UPLOAD_MB || 4096) * 1048576;
 const ALLOWED_ORIGINS = new Set([BASE_URL, `http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`]);
 const ALLOWED_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
-// Sign-in is only needed when the Hub is online. On your own computer it opens straight to the app
-// (set REQUIRE_LOGIN=1 to turn sign-in back on locally).
-const LOGIN_REQUIRED = HOSTED || process.env.REQUIRE_LOGIN === '1';
-function localOwner() {
-  let u = store.getUsers()[0];
-  if (!u) { u = auth.createUser({ email: 'owner@localhost.local', name: 'Ocean', password: crypto.randomBytes(24).toString('hex'), role: 'admin' }); claimLegacyData(u.id); }
-  return u;
-}
+// On your computer you unlock the Hub with a PIN or your fingerprint (Windows Hello / Touch ID).
+// Online, it uses email + password (and fingerprint once set up).
+const LOGIN_REQUIRED = true;
+const RP_ID = HOSTED ? new URL(PUBLIC_URL).hostname : 'localhost';
+const SESSION_HOURS = HOSTED ? 30 * 24 : 12;
+const owner = () => store.getUsers()[0] || null;
+const needsPinSetup = () => !HOSTED && (!owner() || (!owner().pinHash && !(owner().passkeys || []).length));
+const startSession = userId => ({ 'Set-Cookie': auth.sessionCookie(auth.createSession(userId, SESSION_HOURS), SECURE, SESSION_HOURS / 24) });
 const PLATFORM_IDS = ['youtube', 'tiktok', 'instagram', 'facebook'];
 
 const oauthStates = new Map(); // state -> { clientId, userId, platform, created }
@@ -81,7 +82,7 @@ function readJson(req, limit = 2e6) {
     req.on('error', reject);
   });
 }
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
+const MIME = { '.json': 'application/manifest+json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 function serveFile(res, rel, extra = {}) {
   const file = path.normalize(path.join(PUBLIC_DIR, rel));
   if (!file.startsWith(PUBLIC_DIR) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return send(res, 404, 'Not found');
@@ -261,7 +262,7 @@ function claimLegacyData(adminId) {
 }
 
 // ---------- routes ----------
-const PUBLIC_FILES = new Set(['/login.html', '/login.js', '/app.css', '/logo.png', '/logo-white.png', '/favicon.png']);
+const PUBLIC_FILES = new Set(['/login.html', '/login.js', '/webauthn.js', '/app.css', '/logo.png', '/logo-white.png', '/favicon.png', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/manifest.json']);
 
 async function handle(req, res) {
   const url = new URL(req.url, BASE_URL);
@@ -274,8 +275,7 @@ async function handle(req, res) {
     if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers.origin && !ALLOWED_ORIGINS.has(req.headers.origin)) return send(res, 403, { error: 'Blocked' });
 
     const cookies = auth.parseCookies(req.headers.cookie);
-    const user = LOGIN_REQUIRED ? auth.getSessionUser(cookies.oim_session) : localOwner();
-    if (!LOGIN_REQUIRED && (p === '/login' || p === '/login.html')) { res.writeHead(302, { Location: '/', ...SECURITY_HEADERS }); return res.end(); }
+    const user = auth.getSessionUser(cookies.oim_session);
 
     // ---- public ----
     if (p === '/healthz') return send(res, 200, { ok: true });
@@ -283,9 +283,52 @@ async function handle(req, res) {
     if (p === '/login' && req.method === 'GET') return serveFile(res, '/login.html');
 
     if (p === '/api/auth/status' && req.method === 'GET') {
-      return send(res, 200, { hasUsers: auth.hasUsers(), user: auth.publicUser(user), needsSetupCode: !!process.env.SETUP_CODE, invite: null });
+      const o = owner();
+      return send(res, 200, {
+        mode: HOSTED ? 'hosted' : 'local', hasUsers: auth.hasUsers(), user: auth.publicUser(user), needsSetupCode: !!process.env.SETUP_CODE, invite: null,
+        needsPinSetup: needsPinSetup(), hasPin: !!(o && o.pinHash), hasPasskey: !!(o && (o.passkeys || []).length), name: o ? o.name : null,
+      });
+    }
+    // ---- PIN (local) ----
+    if (p === '/api/auth/pin-setup' && req.method === 'POST') {
+      if (HOSTED || !needsPinSetup()) return send(res, 400, { error: 'A PIN is already set. Unlock with it, or run Reset PIN in the Hub folder.' });
+      const b = await readJson(req);
+      const err = auth.validatePin(b.pin); if (err) return send(res, 400, { error: err });
+      let u = owner();
+      if (!u) { u = auth.createUser({ email: 'owner@localhost.local', name: String(b.name || 'Ocean'), password: crypto.randomBytes(24).toString('hex'), role: 'admin' }); claimLegacyData(u.id); }
+      else if (b.name) { const us = store.getUsers(); us[0].name = String(b.name).slice(0, 80); store.saveUsers(us); }
+      auth.setPin(u.id, b.pin);
+      return send(res, 200, { ok: true }, startSession(u.id));
+    }
+    if (p === '/api/auth/pin' && req.method === 'POST') {
+      if (HOSTED) return send(res, 400, { error: 'Use your email and password.' });
+      if (auth.limited('pin', 5, 15 * 60 * 1000)) return send(res, 429, { error: 'Too many wrong PINs. Wait 15 minutes, or use your fingerprint.' });
+      const b = await readJson(req);
+      const u = owner();
+      if (!auth.checkPin(u, b.pin)) return send(res, 401, { error: 'Wrong PIN.' });
+      auth.clearLimit('pin');
+      return send(res, 200, { ok: true }, startSession(u.id));
+    }
+    // ---- fingerprint / passkey sign-in ----
+    if (p === '/api/auth/passkey/login-options' && req.method === 'POST') {
+      const o = owner(); const keys = (o && o.passkeys) || [];
+      if (!keys.length) return send(res, 400, { error: 'Fingerprint sign-in isn\'t set up yet.' });
+      return send(res, 200, { challenge: passkey.newChallenge('login'), rpId: RP_ID, allow: keys.map(k => k.id) });
+    }
+    if (p === '/api/auth/passkey/login' && req.method === 'POST') {
+      if (auth.limited('passkey:' + ip, 20)) return send(res, 429, { error: 'Too many tries. Wait 15 minutes.' });
+      const b = await readJson(req);
+      const u = store.getUsers().find(x => (x.passkeys || []).some(k => k.id === b.id));
+      if (!u) return send(res, 401, { error: 'This fingerprint key isn\'t registered with the Hub.' });
+      try {
+        const pk = u.passkeys.find(k => k.id === b.id);
+        const { signCount } = passkey.verifyAssertion(b, pk, { rpId: RP_ID, allowedOrigins: ALLOWED_ORIGINS });
+        auth.updatePasskey(u.id, pk.id, { signCount, lastUsed: Date.now() });
+      } catch (e) { return send(res, 401, { error: e.message }); }
+      return send(res, 200, { ok: true }, startSession(u.id));
     }
     if (p === '/api/auth/setup' && req.method === 'POST') {
+      if (!HOSTED) return send(res, 400, { error: 'Set up a PIN instead.' });
       const b = await readJson(req);
       if (auth.hasUsers()) return send(res, 400, { error: 'This Hub already has an admin. Please sign in.' });
       if (auth.limited('setup:' + ip, 10)) return send(res, 429, { error: 'Too many tries. Wait 15 minutes.' });
@@ -321,6 +364,31 @@ async function handle(req, res) {
     if (p === '/app.js' && req.method === 'GET') return serveFile(res, '/app.js');
 
     if (p === '/api/state' && req.method === 'GET') return send(res, 200, publicState(user));
+    if (p === '/api/auth/passkey/register-options' && req.method === 'POST') {
+      return send(res, 200, { challenge: passkey.newChallenge('register', user.id), rpId: RP_ID, userId: Buffer.from(user.id).toString('base64url'), userName: user.name, exclude: (user.passkeys || []).map(k => k.id) });
+    }
+    if (p === '/api/auth/passkey/register' && req.method === 'POST') {
+      const b = await readJson(req);
+      try {
+        const r = passkey.verifyRegistration(b, { rpId: RP_ID, allowedOrigins: ALLOWED_ORIGINS });
+        if (r.userId !== user.id) throw new Error('Session changed — try again.');
+        auth.addPasskey(user.id, r.passkey);
+      } catch (e) { return send(res, 400, { error: e.message }); }
+      return send(res, 200, publicState(auth.getSessionUser(cookies.oim_session)));
+    }
+    if (p === '/api/auth/passkey/remove' && req.method === 'POST') {
+      const b = await readJson(req);
+      auth.removePasskey(user.id, String(b.id));
+      return send(res, 200, publicState(auth.getSessionUser(cookies.oim_session)));
+    }
+    if (p === '/api/auth/pin-change' && req.method === 'POST') {
+      const b = await readJson(req);
+      if (auth.limited('pinchange', 5)) return send(res, 429, { error: 'Too many tries. Wait 15 minutes.' });
+      if (user.pinHash && !auth.checkPin(user, b.current)) return send(res, 400, { error: 'Your current PIN isn\'t right.' });
+      const err = auth.validatePin(b.pin); if (err) return send(res, 400, { error: err });
+      auth.setPin(user.id, b.pin);
+      return send(res, 200, { ok: true });
+    }
     if (p === '/api/auth/password' && req.method === 'POST') {
       const b = await readJson(req);
       if (!auth.login(user.email, String(b.current || ''))) return send(res, 400, { error: 'Your current password isn\'t right.' });

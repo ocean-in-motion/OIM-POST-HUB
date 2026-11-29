@@ -38,6 +38,8 @@ const ICON_PATHS = {
   eye:'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
   shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
   hash:'<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
+  fingerprint:'<path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>',
+  lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
 };
 const icon = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24">${ICON_PATHS[n] || ''}</svg>`;
@@ -135,14 +137,37 @@ function show(view) {
 $$('[data-view]').forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
 
 // ================= me menu =================
+let fpSupported = false;
+OIMPasskey.supported().then(v => { fpSupported = v; renderMe(); });
 function renderMe() {
   if (!state.user) return;
-  const local = state.loginRequired === false;
-  $('#pwBtn').classList.toggle('hidden', local); $('#logoutBtn').classList.toggle('hidden', local); $('#mLogout').classList.toggle('hidden', local);
-  if (local) { $('#meName').textContent = state.user.name; $('#meRole').textContent = 'Running on this computer'; $('#meAv').textContent = (state.user.name || 'O')[0].toUpperCase(); return; }
-  $('#meName').textContent = state.user.name; $('#meRole').textContent = state.user.email;
-  $('#meAv').textContent = (state.user.name || '?')[0].toUpperCase();
+  const local = !state.hosted;
+  $('#meName').textContent = state.user.name;
+  $('#meRole').textContent = local ? (state.user.passkeys.length ? 'Fingerprint on · locked after 12h' : 'PIN on · locked after 12h') : state.user.email;
+  $('#meAv').textContent = (state.user.name || 'O')[0].toUpperCase();
+  $('#pwBtn').classList.toggle('hidden', local); $('#pinBtn').classList.toggle('hidden', !local);
+  $('#fpMenuBtn').classList.toggle('hidden', !fpSupported);
+  $('#fpMenuBtn').querySelector('span').textContent = state.user.passkeys.length ? 'Remove fingerprint' : 'Set up fingerprint';
+  $('#logoutBtn').querySelector('span').textContent = local ? 'Lock' : 'Sign out';
 }
+async function setupFingerprint() {
+  try { state = await OIMPasskey.register(); renderMe(); toast('Fingerprint sign-in is on'); }
+  catch (e) { alertBox('Couldn\'t set up fingerprint', e.message); }
+}
+$('#fpMenuBtn').onclick = async () => {
+  if (state.user.passkeys.length) {
+    if (await confirmBox('Turn off fingerprint sign-in?', 'You\'ll unlock with your PIN instead.', 'Turn off', true)) {
+      for (const k of state.user.passkeys) state = await api('/api/auth/passkey/remove', { id: k.id });
+      renderMe(); toast('Fingerprint sign-in removed');
+    }
+  } else setupFingerprint();
+};
+$('#pinBtn').onclick = async () => {
+  const ok = await dialog({ title:'Change PIN', ok:'Save PIN', html:`<label class="f" style="margin-top:14px">Current PIN</label><input type="password" inputmode="numeric" id="pinCur" class="pinbox" maxlength="8"><label class="f" style="margin-top:12px">New PIN <span class="muted">(4–8 numbers)</span></label><input type="password" inputmode="numeric" id="pinNew" class="pinbox" maxlength="8">` });
+  if (!ok) return;
+  try { await api('/api/auth/pin-change', { current: $('#pinCur').value, pin: $('#pinNew').value }); toast('PIN changed'); }
+  catch (e) { alertBox('Couldn\'t change PIN', e.message); }
+};
 $('#meBtn').addEventListener('click', e => { if (!e.target.closest('.menu')) $('#meMenu').classList.toggle('hidden'); });
 document.addEventListener('click', e => { if (!e.target.closest('#meBtn')) $('#meMenu').classList.add('hidden'); });
 $('#themeBtn').onclick = toggleTheme; $('#themeBtn2').onclick = toggleTheme;
@@ -1004,6 +1029,7 @@ function saveDraft() {
 // ================= boot =================
 hydrateIcons();
 applyTheme(document.documentElement.dataset.theme);
+if (location.hostname === '127.0.0.1') location.replace(location.href.replace('127.0.0.1', 'localhost'));
 (async function boot() {
   try { library = await api('/api/library'); } catch {}
   renderTemplates(); renderGroups();
@@ -1011,5 +1037,12 @@ applyTheme(document.documentElement.dataset.theme);
   await loadSettingsIntoSetup();
   refreshQueueCount();
   if (!stepsDef().slice(1, 5).some(s => s.done) && !store.get('seenSetup', false)) { store.set('seenSetup', true); show('setup'); }
+  if (new URLSearchParams(location.search).has('welcome')) {
+    history.replaceState(null, '', '/');
+    if (fpSupported || await OIMPasskey.supported()) {
+      const yes = await dialog({ title:'Unlock with your fingerprint?', ok:'Set up fingerprint', cancel:'Not now', html:`<div class="fpcard">${icon('fingerprint')}<div>Use Windows Hello (fingerprint, face or your PC's PIN) or Touch ID to get into your Hub, with no typing. Your PIN still works as a backup.</div></div>` });
+      if (yes) await setupFingerprint();
+    }
+  }
   renderAll();
 })();

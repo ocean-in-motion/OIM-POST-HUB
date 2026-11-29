@@ -13,7 +13,7 @@
 - **Hashtags that register.** It cleans up tags (removes spaces and symbols that break links) and follows each app's limits. Instagram allows 5, TikTok shows a 5 cap, and YouTube ignores *all* hashtags if there are more than 60. You can save hashtag sets for each client.
 - **Live previews** of how the post looks on TikTok, Instagram Reels, YouTube (Shorts or regular) and Facebook (Reel or feed post).
 - **Checks** that catch problems before you post: caption length, file size, video length, aspect ratio and hashtag limits.
-- **Private by design.** It only answers your own computer, and your keys and account logins are **encrypted** on disk. A sign-in screen turns on automatically if you ever run it online.
+- **Unlock with your fingerprint** (Windows Hello or Touch ID), with a PIN as the backup. The Hub only answers your own computer, and your keys and account logins are **encrypted** on disk.
 - **Calendar**: a month view of scheduled and published posts. Click any post to reschedule it, post it now, or cancel it.
 - **Light and dark mode**, a sidebar layout, and a phone-friendly view.
 - **Extras:** scheduling, caption templates, an emoji bar, a different caption per platform, Instagram collaborators, TikTok privacy and AI-content labels, YouTube category, visibility and tags. Your draft autosaves, and you get a **ding** when posts finish.
@@ -22,9 +22,9 @@
 |---|---|
 | ![Previews](docs/preview-platforms.png) | ![Hashtags](docs/preview-hashtags.png) |
 
-| Calendar (dark mode) | Dark mode |
+| Calendar (dark mode) | Fingerprint unlock |
 |---|---|
-| ![Calendar](docs/preview-dark-calendar.png) | ![Dark mode](docs/preview-dark-create.png) |
+| ![Calendar](docs/preview-dark-calendar.png) | ![Unlock](docs/preview-login.png) |
 
 ---
 
@@ -50,11 +50,13 @@ Plan on about an hour. Most of it is filling in forms on Google, TikTok and Meta
 
 Your browser opens to **http://localhost:5757**. Bookmark it.
 
-It opens straight to **Create post**. No sign-in is needed, because the Hub only answers your own computer. Keep the small black window open while you use it, because closing it stops the Hub.
+**The first time, you'll choose a PIN** (4–8 numbers). Right after that, the Hub offers to set up **fingerprint unlock** using Windows Hello (fingerprint, face or your PC's PIN) or Touch ID on a Mac. From then on, the Hub asks for your fingerprint when you open it, and your PIN works as a backup. It locks itself after 12 hours, or click your name → **Lock** to lock it now. Keep the small black window open while you use it, because closing it stops the Hub.
+
+> Open the Hub at **http://localhost:5757** (not 127.0.0.1). Fingerprint unlock only works on the `localhost` address, and the Hub switches you there automatically.
 
 **Optional (Windows): start automatically.** Double-click **`Run at Startup (Windows).bat`** once. The Hub will then start quietly every time you sign in to Windows, so scheduled posts go out even if you forget to open it. Run the file again to turn this off.
 
-*(Want a sign-in screen anyway? Start it with `REQUIRE_LOGIN=1`. If you ever run the Hub online, sign-in turns on automatically, and **`Reset Password`** in the folder resets it.)*
+**Forgot your PIN?** Double-click **`Reset PIN (Windows).bat`** (or the Mac version) in the Hub folder to choose a new one. Then set up your fingerprint again from your name → **Set up fingerprint**.
 
 ## Step 4: Put the login page on your website
 Google, TikTok and Meta need a secure **https** web address to send logins back to. This small page passes them to the Hub on your computer. It contains no passwords or keys.
@@ -150,7 +152,7 @@ Scheduled posts go out **from your computer**, so the computer needs to be on an
 - Keep files going to Instagram under 300 MB.
 
 ## Privacy & files
-- Everything private lives in the **`data/`** folder: your login (password stored as a secure hash), your developer keys and client logins (**encrypted**), your schedule, your history, and temporary video copies (deleted after 7 days). **`.gitignore` keeps `data/` off GitHub. Never upload it.**
+- Everything private lives in the **`data/`** folder: your PIN (stored as a secure hash, never as the numbers themselves), your fingerprint key (only its public half; your actual fingerprint never leaves Windows Hello or Touch ID), your developer keys and client logins (**encrypted**), your schedule, your history, and temporary video copies (deleted after 7 days). **`.gitignore` keeps `data/` off GitHub. Never upload it.**
 - The encryption key is `data/secret.key`. If you move the Hub to another computer, copy the whole `data/` folder with it.
 - The Hub only listens on your own computer (`localhost`), so nobody else on your Wi-Fi can open it.
 - To move the Hub to another computer, copy the whole folder, including `data/`.

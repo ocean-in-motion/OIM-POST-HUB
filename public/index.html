@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OIM Social Hub</title>
 <link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#3DBCCA">
 <link rel="stylesheet" href="/app.css">
 </head>
 <body>
@@ -25,9 +28,11 @@
         <div class="who"><b id="meName">—</b><small id="meRole"></small></div>
         <i data-i="chevUp" class="muted"></i>
         <div class="menu hidden" id="meMenu">
+          <button id="fpMenuBtn"><i data-i="fingerprint"></i><span>Set up fingerprint</span></button>
+          <button id="pinBtn"><i data-i="key"></i>Change PIN</button>
           <button id="pwBtn"><i data-i="key"></i>Change password</button>
           <button id="themeBtn2"><i data-i="moon"></i>Toggle dark mode</button>
-          <button id="logoutBtn"><i data-i="logout"></i>Sign out</button>
+          <button id="logoutBtn"><i data-i="lock"></i><span>Lock</span></button>
         </div>
       </div>
     </div>
@@ -250,6 +255,7 @@
   <div class="acts"><button class="btn" id="dlgCancel">Cancel</button><button class="btn primary" id="dlgOk">OK</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
+<script src="/webauthn.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

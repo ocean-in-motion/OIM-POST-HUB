@@ -355,3 +355,13 @@ details[open] summary .chev{transform:rotate(180deg)}
 .auth .box .fld{margin-top:14px}
 .auth .err{color:var(--err);font-weight:600;font-size:13px;margin-top:12px;min-height:18px}
 @media (max-width:860px){.auth{grid-template-columns:1fr}.auth .art{display:none}}
+
+/* ---------- unlock ---------- */
+.fpbtn{width:100%;margin-top:22px;padding:16px;font-size:16px;gap:10px}
+.fpbtn svg{width:26px;height:26px}
+.orline{display:flex;align-items:center;gap:12px;color:var(--faint);font-size:12px;margin:18px 0 4px;text-transform:uppercase;letter-spacing:.8px;font-weight:700}
+.orline::before,.orline::after{content:"";flex:1;height:1px;background:var(--line)}
+.pinbox{font-size:26px!important;letter-spacing:12px;text-align:center;padding:14px!important;font-weight:700}
+.pinbox::placeholder{letter-spacing:12px;color:var(--faint)}
+.fpcard{display:flex;gap:14px;align-items:center;margin-top:14px;padding:14px;border-radius:14px;background:var(--accentSoft);border:1px solid var(--accentLine)}
+.fpcard svg{width:34px;height:34px;color:var(--accent2);flex:none}
