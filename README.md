@@ -1,118 +1,157 @@
-# OIM Social Hub
+<p align="center"><img src="public/logo.png" width="96" alt="OIM Social Hub logo"></p>
+<h1 align="center">OIM SOCIAL HUB</h1>
+<p align="center">Post one video to <b>YouTube, TikTok, Instagram and Facebook</b> for every client at once, in full original quality.</p>
 
-![OIM Social Hub — posting screen](docs/preview-post.png)
+![OIM Social Hub — Create screen](docs/preview-create.png)
 
-Your own Metricool-style poster: drop one video, write one caption, choose a cover, and post to **YouTube, TikTok, Instagram and Facebook** for any of your clients at once.
+## What it does
 
-**Why the quality holds up:** the portal runs on your computer and sends your **original file, byte-for-byte**, to each platform. It never compresses, resizes or re-encodes anything (it even checks the copy it prepares matches your file's size exactly). Each platform still runs its own processing, same as when you upload in their app, but it starts from your full-quality master and not from a scheduler's compressed copy.
+- **Keeps your original quality.** Your file goes to every platform byte-for-byte. Nothing gets compressed, resized or re-encoded along the way, which is what makes videos look soft in Metricool.
+- **Each client keeps their own logins**: YouTube, TikTok, and Facebook + Instagram.
+- **Rotation without quality loss.** Rotate a sideways video and the Hub only changes the file's orientation flag, so the video itself is untouched. You can also force **Vertical 9:16** or **Horizontal 16:9**.
+- **Covers:** pick any frame from the video or upload your own image.
+- **Hashtags that register.** It cleans up tags (removes spaces and symbols that break links) and follows each app's limits. Instagram allows 5, TikTok shows a 5 cap, and YouTube ignores *all* hashtags if there are more than 60. You can save hashtag sets for each client.
+- **Live previews** of how the post looks on TikTok, Instagram Reels, YouTube (Shorts or regular) and Facebook (Reel or feed post).
+- **Checks** that catch problems before you post: caption length, file size, video length, aspect ratio and hashtag limits.
+- **Scheduling, Queue and History**, with links to every live post.
+- **Extras:** caption templates, an emoji bar, a different caption per platform, Instagram collaborators, TikTok privacy and AI-content labels, YouTube category, visibility and tags. Your draft autosaves, and you get a **ding** when posts finish.
 
----
-
-## ✅ Ocean's to-do list (the only things I can't do for you)
-
-**One-time setup (about 1–2 hours total, mostly waiting on approvals):**
-
-- [ ] **Install Node.js** (LTS) from nodejs.org, if `node -v` doesn't already work.
-- [ ] **Put the login relay on your site:** upload the `upload-to-your-website/oauth/` folder to ocean-in-motion.com so that `https://ocean-in-motion.com/oauth/` loads it. TikTok only accepts https login links, and this page passes the login back to the portal on your computer.
-- [ ] **Google / YouTube app:** follow section A below → paste the Client ID + Secret into ⚙︎ Settings.
-- [ ] **TikTok app:** follow section B → paste the Client Key + Secret.
-- [ ] **Meta app (Facebook + Instagram):** follow section C → paste the App ID + Secret.
-- [ ] In ⚙︎ Settings, set **Redirect URL** to `https://ocean-in-motion.com/oauth/` (it must match exactly in all three developer apps).
-- [ ] **Rename "Client 1/2/3"** in Accounts, then click **Connect** for each platform and sign in with *that client's* login.
-- [ ] **Submit the two audits** so posts can be public (see "Before posts can be public" below). Until they're approved, YouTube and TikTok posts arrive as private. Do a test post to each client right away anyway.
-- [ ] **Privacy policy + terms pages** on ocean-in-motion.com (TikTok and Meta ask for these URLs). I can write these for you.
+| Platform previews | Hashtag rules |
+|---|---|
+| ![Previews](docs/preview-platforms.png) | ![Hashtags](docs/preview-hashtags.png) |
 
 ---
 
-## Running it
+# Step-by-step setup guide
 
-**From GitHub:** clone or download the repo, then run `npm start` in the folder (or use the Start files below). There's nothing to `npm install`.
+Plan on about an hour. Most of it is filling in forms on Google, TikTok and Meta. The **Setup** tab in the Hub walks through these same steps with copy buttons and checkmarks, so you can follow along there.
 
-> This is a local app that runs on your computer. GitHub Pages / Netlify can't run it, because it needs Node to do the uploads. Your keys and client logins are saved in `data/`, which `.gitignore` keeps out of the repo.
+![Setup wizard](docs/preview-setup.png)
 
+## Step 1: Install Node.js (one time)
+1. Go to **nodejs.org** and download the **LTS** version.
+2. Run the installer and click Next until it finishes.
+3. To check it worked, open Terminal (Mac) or Command Prompt (Windows), type `node -v` and press Enter. A version number means you're set.
 
-- **Windows:** double-click `Start Social Hub (Windows).bat`
-- **Mac:** double-click `Start Social Hub (Mac).command` (the first time, right-click → Open)
+## Step 2: Download the Hub
+**From GitHub:** click the green **Code** button, then **Download ZIP**, and unzip it somewhere you'll remember (like `Documents/OIM Social Hub`).
+*(Or, if you use git: `git clone https://github.com/YOUR-USERNAME/oim-social-hub.git`)*
 
-Your browser opens to `http://localhost:5757`. Keep the black window open while posting. Nothing to install with npm; it only needs Node.
+## Step 3: Start it
+- **Windows:** double-click **`Start Social Hub (Windows).bat`**
+- **Mac:** double-click **`Start Social Hub (Mac).command`**. The first time, right-click it and choose **Open**, then click Open again.
+- **Or** open a terminal in the folder and run `npm start`.
 
-### Posting
-1. Drop the video. It's prepared locally while you work on everything else.
-2. **Cover:** scrub to a frame and click *Use this frame*, or upload your own image.
-3. Write the caption once. You can tweak it per platform if you want.
-4. Tap the platform icons for each client (greyed out = not connected yet).
-5. **Post.** Progress shows per account, and you'll get a **ding** plus a desktop notification when everything's done, so you can walk away.
+Your browser opens to **http://localhost:5757**. Bookmark it. Keep the small black window open while you use the Hub, because closing it stops the Hub.
 
-### How covers work on each platform (API rules, not portal choices)
-| Platform | Frame from video | Your own image |
+## Step 4: Put the login page on your website
+Google, TikTok and Meta need a secure **https** web address to send logins back to. This small page passes them to the Hub on your computer. It contains no passwords or keys.
+
+1. In the Hub, go to **Setup → step 2** and click **Download the login page**. You can also find it in this folder at `upload-to-your-website/oauth/index.html`.
+2. On your website, create a folder called **`oauth`** and put the file inside.
+   - **Netlify:** add the `oauth` folder to your site's files and redeploy.
+   - **GitHub Pages:** add the `oauth` folder to the repo and push.
+3. Make sure `https://ocean-in-motion.com/oauth/` opens a page that says "Finishing login…".
+4. In the Hub, type that address in step 2 and click **Save & check**. A green check means it's working.
+
+> That address is your **Redirect URL**. You'll paste it into Google, TikTok and Meta in the next steps, and it must match exactly, trailing `/` included.
+
+## Step 5: YouTube (Google Cloud)
+1. Go to **console.cloud.google.com → New project**, name it **OIM Social Hub**, and click Create.
+2. Search for **YouTube Data API v3** and click **Enable**.
+3. Open **Google Auth Platform** and click **Get started**. Fill in the app name and your email, and choose **External** for the audience.
+4. Under **Audience**, click **Publish app**. If you skip this, Google logs your clients out every 7 days.
+5. Under **Clients**, click **Create client**, choose **Web application**, and add your Redirect URL under **Authorized redirect URIs**.
+6. Copy the **Client ID** and **Client secret** into **Setup → step 3** and click Save.
+
+When you connect a channel, Google will say *"Google hasn't verified this app."* Click **Advanced → Go to OIM Social Hub**. That's expected for a private tool.
+
+## Step 6: TikTok
+1. Go to **developers.tiktok.com → Manage apps → Connect an app** and name it **OIM Social Hub**.
+2. Add the app icon, category, description, and your **Terms** and **Privacy Policy** links.
+3. Click **Add products** and add **Login Kit** and **Content Posting API**. In Content Posting API, turn on **Direct Post**.
+4. In Login Kit, add your Redirect URL.
+5. Under Scopes, check that **user.info.basic** and **video.publish** are on.
+6. Copy the **Client key** and **Client secret** into **Setup → step 4** and click Save.
+
+## Step 7: Facebook + Instagram (Meta)
+1. Go to **developers.facebook.com → Create app**. Name it **OIM Social Hub** and choose the Page and Instagram content use cases (or the **Business** app type).
+2. Open **Facebook Login for Business → Settings** and add your Redirect URL under **Valid OAuth Redirect URIs**.
+3. Open **App roles → Roles → Add people → Testers** and add each client's Facebook login. Each client accepts the invite at **developers.facebook.com/requests**.
+4. Each client's Instagram must be a **Business or Creator** account that's **linked to their Facebook Page**.
+5. Copy the **App ID** and **App secret** (from **App settings → Basic**) into **Setup → step 5** and click Save.
+
+## Step 8: Connect your clients
+1. Open the **Accounts** tab. Click each client's name to rename it, and click the color dot to pick a color.
+2. Click **Connect** for each platform and sign in with **that client's** login.
+   Tip: if your browser is signed into a different account, sign out on the login page or use a private window.
+3. If one Facebook login manages several Pages, choose the right Page from the dropdown.
+
+## Step 9: Make posts public (submit the approvals)
+- **YouTube:** submit the **YouTube API Services Audit and Quota Extension** form at support.google.com/youtube/contact/yt_api_form. Until it's approved, uploads are locked to **private**. You can also ask for more daily quota on the same form.
+- **TikTok:** in your TikTok app, click **Submit for review**. They want a short screen recording of the Hub posting a video. Until it's approved, posts arrive as **"Only me"**.
+- **Facebook & Instagram:** no review needed, as long as every client login is a **Tester** (step 7.3).
+
+---
+
+# How to post
+
+1. **Create tab → Video:** drop in your video. Use **Rotate** if it's sideways, and **Post as** to force vertical or horizontal.
+2. **Cover:** scrub to a frame and click **Use this frame**, or upload an image.
+3. **Caption:** write it once. Add emojis, insert a saved template, or customize the caption for one platform.
+4. **Hashtags:** type them and press Enter, paste a list, or click a saved set. The table shows exactly which tags each app will get. **Click a tag to move it to the front**, because the first ones win where there's a limit.
+5. **Where to post:** tap the platform icons for each client. Greyed-out icons aren't connected yet.
+6. **Preview & Checks** (right side): flip between the platform tabs and fix anything red.
+7. **When:** choose **Post now**, or **Schedule** and pick a date and time.
+8. Click **Post**. You'll see progress for each account and hear a ding when it's done. Links to the live posts appear in **Queue → History**.
+
+### Cover rules (these come from each platform's API)
+| | Frame from video | Your own image |
 |---|---|---|
-| YouTube | ✅ (sent as the thumbnail) | ✅ (channel must be phone-verified) |
+| YouTube | ✅ | ✅ (channel must be phone-verified) |
 | Facebook | ✅ | ✅ |
-| TikTok | ✅ | ❌ TikTok's API only accepts a frame, so the frame you picked is used |
-| Instagram | ✅ | ⚠️ Only if the image is at a public web link, so the portal uses your chosen frame. You can change the cover in the IG app afterward |
+| TikTok | ✅ | ❌ uses your chosen frame |
+| Instagram | ✅ | ⚠️ uses your chosen frame (you can swap the cover in the app afterward) |
 
-If you upload a custom image, also pick a frame. TikTok and Instagram will use that frame.
+### Hashtag rules the Hub follows
+| | Limit | What happens |
+|---|---|---|
+| Instagram | **5** per post, caption and comments combined | Extra tags are left off |
+| TikTok | **5** (TikTok shows this cap on many accounts) | Extra tags are left off |
+| YouTube | **60** max, or YouTube ignores all of them | The first 3 show above the title. The tags are also added as YouTube keyword tags, and `#Shorts` is added to vertical videos |
+| Facebook | No hard cap | All your tags are added |
 
----
-
-## A. Google / YouTube setup
-1. Go to console.cloud.google.com → create a project called "OIM Social Hub".
-2. **APIs & Services → Library →** enable **YouTube Data API v3**.
-3. **OAuth consent screen:** choose External, fill in the app name and your email. Add the scopes `youtube.upload` and `youtube.readonly`.
-   - Set **Publishing status → In production**. In "Testing", Google logs you out every 7 days. You'll see a "Google hasn't verified this app" screen when connecting; click *Advanced → Go to app*. That's normal for your own private tool.
-4. **Credentials → Create credentials → OAuth client ID → Web application.** Under *Authorized redirect URIs*, add `https://ocean-in-motion.com/oauth/`.
-5. Copy the Client ID and Secret into Settings.
-6. Each client's channel: when you click Connect, sign in with the Google account that owns or manages that channel, and pick the right channel if it asks.
-
-## B. TikTok setup
-1. developers.tiktok.com → *Manage apps → Connect an app*.
-2. Add the products **Login Kit** and **Content Posting API**. Turn on **Direct Post**.
-3. Scopes: `user.info.basic`, `video.publish`.
-4. Login Kit → Redirect URI: `https://ocean-in-motion.com/oauth/`.
-5. Fill in the app icon, description, and terms/privacy URLs, then copy the **Client Key** and **Client Secret** into Settings.
-6. While unaudited, TikTok only allows a few accounts and posts arrive as "Only me". Submit for audit (below).
-
-## C. Meta setup (Facebook Pages + Instagram)
-1. developers.facebook.com → *Create app* → choose the Business type (or the "manage Pages / Instagram content" use cases).
-2. Add **Facebook Login for Business**, and under its settings add `https://ocean-in-motion.com/oauth/` to *Valid OAuth Redirect URIs*.
-3. Permissions used: `pages_show_list, pages_read_engagement, pages_manage_posts, business_management, instagram_basic, instagram_content_publish`.
-4. **App roles → Testers:** add each client's Facebook login, and have them accept the invite at developers.facebook.com/requests. While the app is in Development mode, only people with a role can connect. That's fine for 3 clients and means you don't need App Review.
-5. Each client's Instagram must be a **Business or Creator** account **linked to their Facebook Page**. Otherwise the portal shows "IG: not linked".
-6. Copy the App ID and App Secret into Settings. One Connect covers both Facebook and Instagram. If a login manages several Pages, choose the right one in Accounts.
-
-> If you're already an admin on a client's Page in your own Facebook, you can connect with your own login and pick their Page from the dropdown.
+### Scheduling
+Scheduled posts go out **from your computer**, so leave the Hub running and the computer awake at that time. If the Hub is closed, the post goes out as soon as you open it again and is marked "posted late."
 
 ---
-
-## Before posts can be public (one-time audits)
-- **YouTube:** Google locks videos uploaded through any unaudited API project to **private**, and you can't appeal that per video. Submit the *YouTube API Services Audit and Quota Extension* form (support.google.com/youtube/contact/yt_api_form). Ask for more quota on the same form (see limits below).
-- **TikTok:** in your app, *Submit for review*. They want a short screen recording of the portal posting a video, plus your privacy/terms URLs. Until approved, posts are "Only me" and you can change them to public in the TikTok app.
-- **Meta:** no review is needed as long as every login is a Tester on the app (step C4).
 
 ## Limits to know
-- **YouTube quota:** 10,000 units a day per Google project. Each upload uses 1,600, so that's **about 6 YouTube uploads a day across all clients** until the audit raises it.
-- **Instagram Reels:** 300 MB max, 3 s–15 min. The portal warns you before posting.
-- **Facebook Reels:** 30 API posts per Page per 24 h. Vertical videos go up as Reels automatically; change this under Facebook options.
-- **TikTok:** about 15 posts per creator per day through any API.
+- **YouTube:** about **6 uploads a day** across all clients (10,000 quota units ÷ 1,600 per upload) until Google raises your quota.
+- **Instagram Reels:** 300 MB max, 3 seconds to 15 minutes.
+- **Facebook Reels** made through the API: up to 90 seconds. Longer videos post as regular videos automatically.
+- **TikTok:** about 15 posts per account per day.
 
-## Getting the most out of each platform's processing
-- Export **H.264 MP4, high bitrate (16–25 Mbps for 1080p), 30 fps, 1080×1920** for Reels/TikTok/Shorts.
-- For YouTube, uploading at **1440p or 4K** (even upscaled) gets a higher-quality YouTube encode than 1080p.
-- Keep the master under 300 MB if it's going to Instagram.
-
-## Screens
-
-| Post | Accounts |
-|---|---|
-| ![Post](docs/preview-post.png) | ![Accounts](docs/preview-accounts.png) |
+## Best export settings
+- **Reels, TikTok and Shorts:** 1080×1920, H.264 MP4, 30 fps, 16–25 Mbps.
+- **YouTube:** uploading at 1440p or 4K (even upscaled from 1080p) gets YouTube's higher-quality encode.
+- Keep files going to Instagram under 300 MB.
 
 ## Privacy & files
-- Everything lives in the `data/` folder on your computer: your keys, each client's login tokens, and temporary video copies (auto-deleted after 7 days). **Don't share or upload the `data/` folder.**
-- The portal only listens on your own computer (`localhost`), so nobody else on your Wi-Fi can open it.
-- To move it to another computer, copy the whole folder (including `data/`).
+- Everything private lives in the **`data/`** folder: your developer keys, client logins, schedule, history, and temporary video copies (deleted after 7 days). **`.gitignore` keeps `data/` off GitHub. Never upload it.**
+- The Hub only listens on your own computer (`localhost`), so nobody else on your Wi-Fi can open it.
+- To move the Hub to another computer, copy the whole folder, including `data/`.
 
 ## Troubleshooting
-- **"Login expired"** → click Connect again (each login link is good for 15 minutes).
-- **YouTube "no refresh token"** → remove the app at myaccount.google.com/permissions, then connect again.
-- **Instagram "not linked"** → in the IG app go to *Settings → Account type → Business*, then link it to the client's Facebook Page and click Reconnect.
-- **Can't preview the video (iPhone HEVC .mov)** → it still uploads in full quality. Type the cover time in seconds and upload a cover image for YouTube/Facebook.
+| Problem | Fix |
+|---|---|
+| "Login expired" | Click Connect again (login links last 15 minutes) |
+| YouTube "no refresh token" | Remove the app at myaccount.google.com/permissions, then connect again |
+| Instagram shows "not linked" | In the IG app: Settings → Account type → **Business**, link it to the client's Facebook Page, then click **Reconnect** |
+| Video won't preview (iPhone HEVC .mov) | It still uploads in full quality. Type the cover time in seconds |
+| "Couldn't reach …" | Check your internet connection and try again |
+| Setup step 2 won't turn green | Open your Redirect URL in a browser. It should say "Finishing login…". Use the final address, including the trailing `/` |
+
+| Queue & history | Accounts |
+|---|---|
+| ![Queue](docs/preview-queue.png) | ![Accounts](docs/preview-accounts.png) |
