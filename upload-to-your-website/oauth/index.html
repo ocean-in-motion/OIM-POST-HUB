@@ -1,0 +1,18 @@
+<!doctype html>
+<!--
+  OIM Social Hub — login relay.
+  Upload this ONE file to your website (as https://ocean-in-motion.com/oauth/index.html (folder "oauth")).
+  Google, TikTok and Meta send the login result here, and this page hands it straight
+  to the portal running on your own computer. It stores nothing and contains no secrets.
+  Change PORT below only if you changed the portal's port.
+-->
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Connecting…</title>
+<body style="font-family:system-ui;background:#f7fafb;color:#14212b;display:grid;place-items:center;height:100vh;margin:0">
+<p>Finishing login… if nothing happens, make sure OIM Social Hub is running on this computer.</p>
+<script>
+  var PORT = 5757;
+  location.replace('http://localhost:' + PORT + '/auth/callback' + location.search);
+</script>
+</body>
