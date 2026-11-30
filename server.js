@@ -32,10 +32,11 @@ const ALLOWED_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
 // Online, it uses email + password (and fingerprint once set up).
 const LOGIN_REQUIRED = true;
 const RP_ID = HOSTED ? new URL(PUBLIC_URL).hostname : 'localhost';
-const SESSION_HOURS = HOSTED ? 30 * 24 : 12;
+const IDLE_LOCK_MIN = Number(process.env.IDLE_LOCK_MIN || 30); // locks after 30 minutes of no activity
+const SESSION_HOURS = HOSTED ? 30 * 24 : IDLE_LOCK_MIN / 60;
 const owner = () => store.getUsers()[0] || null;
 const needsPinSetup = () => !HOSTED && (!owner() || (!owner().pinHash && !(owner().passkeys || []).length));
-const startSession = userId => ({ 'Set-Cookie': auth.sessionCookie(auth.createSession(userId, SESSION_HOURS), SECURE, SESSION_HOURS / 24) });
+const startSession = userId => ({ 'Set-Cookie': auth.sessionCookie(auth.createSession(userId, SESSION_HOURS), SECURE, HOSTED ? 30 : 1) });
 const PLATFORM_IDS = ['youtube', 'tiktok', 'instagram', 'facebook'];
 
 const oauthStates = new Map(); // state -> { clientId, userId, platform, created }
@@ -136,6 +137,7 @@ function publicState(user) {
     user: auth.publicUser(user),
     isAdmin: isAdmin(user),
     loginRequired: LOGIN_REQUIRED,
+    idleLockMin: HOSTED ? null : IDLE_LOCK_MIN,
     clients,
     configured: { youtube: !!(s.google.clientId && s.google.clientSecret), tiktok: !!(s.tiktok.clientKey && s.tiktok.clientSecret), meta: !!(s.meta.appId && s.meta.appSecret) },
     hosted: HOSTED,
@@ -353,6 +355,10 @@ async function handle(req, res) {
     if (p === '/emoji-data.js' && req.method === 'GET') return serveFile(res, '/emoji-data.js');
 
     if (p === '/api/state' && req.method === 'GET') return send(res, 200, publicState(user));
+    if (p === '/api/auth/ping' && req.method === 'POST') {
+      if (!HOSTED) auth.touchSession(cookies.oim_session, IDLE_LOCK_MIN);
+      return send(res, 200, { ok: true, idleLockMin: HOSTED ? null : IDLE_LOCK_MIN });
+    }
     if (p === '/api/auth/passkey/register-options' && req.method === 'POST') {
       return send(res, 200, { challenge: passkey.newChallenge('register', user.id), rpId: RP_ID, userId: Buffer.from(user.id).toString('base64url'), userName: user.name, exclude: (user.passkeys || []).map(k => k.id) });
     }

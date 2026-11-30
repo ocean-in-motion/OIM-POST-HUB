@@ -52,7 +52,7 @@ Plan on about an hour. Most of it is filling in forms on Google, TikTok and Meta
 
 Your browser opens to **http://localhost:5757**. Bookmark it.
 
-**The first time, you'll choose a PIN** (4–8 numbers). Right after that, the Hub offers to set up **fingerprint unlock** using Windows Hello (fingerprint, face or your PC's PIN) or Touch ID on a Mac. From then on, the Hub asks for your fingerprint when you open it, and your PIN works as a backup. It locks itself after 12 hours, or click your name → **Lock** to lock it now. Keep the small black window open while you use it, because closing it stops the Hub.
+**The first time, you'll choose a PIN** (4–8 numbers). Right after that, the Hub offers to set up **fingerprint unlock** using Windows Hello (fingerprint, face or your PC's PIN) or Touch ID on a Mac. From then on, the Hub asks for your fingerprint when you open it, and your PIN works as a backup. It **locks itself after 30 minutes of no activity** (it never locks in the middle of preparing or posting a video), or click your name → **Lock** to lock it now. Keep the small black window open while you use it, because closing it stops the Hub.
 
 > Open the Hub at **http://localhost:5757** (not 127.0.0.1). Fingerprint unlock only works on the `localhost` address, and the Hub switches you there automatically.
 

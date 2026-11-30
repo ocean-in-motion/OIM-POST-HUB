@@ -143,7 +143,7 @@ function renderMe() {
   if (!state.user) return;
   const local = !state.hosted;
   $('#meName').textContent = state.user.name;
-  $('#meRole').textContent = local ? (state.user.passkeys.length ? 'Fingerprint on · locked after 12h' : 'PIN on · locked after 12h') : state.user.email;
+  $('#meRole').textContent = local ? `${state.user.passkeys.length ? 'Fingerprint' : 'PIN'} · locks after ${state.idleLockMin || 30} min idle` : state.user.email;
   $('#meAv').textContent = (state.user.name || 'O')[0].toUpperCase();
   $('#pwBtn').classList.toggle('hidden', local); $('#pinBtn').classList.toggle('hidden', !local);
   $('#fpMenuBtn').classList.toggle('hidden', !fpSupported);
@@ -994,6 +994,25 @@ async function refreshQueueCount() {
   if (currentView === 'calendar') { queueData = q; renderCalendar(); renderLists(); }
 }
 setInterval(refreshQueueCount, 15000);
+
+// ================= auto-lock after 30 minutes of no activity =================
+let lastActive = Date.now(), lastPing = 0;
+function markActive() {
+  lastActive = Date.now();
+  if (Date.now() - lastPing > Math.min(60e3, (state.idleLockMin || 30) * 60e3 / 4)) { lastPing = Date.now(); fetch('/api/auth/ping', { method:'POST' }).then(r => { if (r.status === 401) location.href = '/login'; }).catch(() => {}); }
+}
+['pointerdown','keydown','wheel','touchstart','input'].forEach(ev => document.addEventListener(ev, markActive, { passive:true, capture:true }));
+document.addEventListener('mousemove', () => { if (Date.now() - lastActive > 30e3) markActive(); }, { passive:true });
+const busy = () => media.uploading || ($('#progress').classList.contains('show') && /Posting…/.test($('#progTitle').textContent));
+async function idleCheck() {
+  const limit = (state.idleLockMin || 30) * 60e3;
+  if (state.hosted || Date.now() - lastActive < limit) return;
+  if (busy()) { markActive(); return; } // never lock in the middle of preparing or posting a video
+  await fetch('/api/auth/logout', { method:'POST' }).catch(() => {});
+  location.href = '/login';
+}
+setInterval(idleCheck, 20e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) idleCheck(); });
 
 // ================= accounts =================
 function renderAccounts() {
