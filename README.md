@@ -92,6 +92,7 @@ When you connect a channel, Google will say *"Google hasn't verified this app."*
 3. Open **App roles → Roles → Add people → Testers** and add each client's Facebook login. Each client accepts the invite at **developers.facebook.com/requests**.
 4. Each client's Instagram must be a **Business or Creator** account that's **linked to their Facebook Page**.
 5. Copy the **App ID** and **App secret** (from **App settings → Basic**) into **Setup → step 5** and click Save.
+6. If your app has **Facebook Login for Business** in the left menu, open **Configurations → Create configuration**: General, **User access token**, and tick instagram_basic, instagram_content_publish, pages_manage_posts, pages_read_engagement, pages_show_list and business_management. Paste the **Configuration ID** into the same Setup step and click Save.
 
 ## Step 7: Connect your clients
 1. Open the **Accounts** tab. Click each client's name to rename it, and click the color dot to pick a color.

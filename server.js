@@ -434,7 +434,7 @@ async function handle(req, res) {
         redirectUri: s.redirectUri, graphVersion: s.graphVersion, relayChecked: !!s.relayChecked, hosted: HOSTED,
         google: { clientId: s.google.clientId, clientSecret: mask(s.google.clientSecret) },
         tiktok: { clientKey: s.tiktok.clientKey, clientSecret: mask(s.tiktok.clientSecret) },
-        meta: { appId: s.meta.appId, appSecret: mask(s.meta.appSecret) },
+        meta: { appId: s.meta.appId, appSecret: mask(s.meta.appSecret), configId: s.meta.configId || '' },
       });
     }
     if (p === '/api/settings' && req.method === 'POST') {
@@ -443,7 +443,7 @@ async function handle(req, res) {
       const s = store.getSettings();
       const keep = (oldV, newV) => (newV === undefined || (typeof newV === 'string' && newV.includes('•••••')) ? oldV : String(newV).trim());
       if (b.graphVersion && /^v\d+\.\d+$/.test(b.graphVersion.trim())) s.graphVersion = b.graphVersion.trim();
-      for (const [group, fields] of Object.entries({ google: ['clientId', 'clientSecret'], tiktok: ['clientKey', 'clientSecret'], meta: ['appId', 'appSecret'] })) {
+      for (const [group, fields] of Object.entries({ google: ['clientId', 'clientSecret'], tiktok: ['clientKey', 'clientSecret'], meta: ['appId', 'appSecret', 'configId'] })) {
         if (!b[group]) continue;
         for (const f of fields) s[group][f] = keep(s[group][f], b[group][f]);
       }

@@ -1185,8 +1185,10 @@ function stepsDef() {
         <li><b>App roles → Testers</b>: add each client's Facebook login (skip any Page you already manage from your own Facebook). They accept at <a href="https://developers.facebook.com/requests" target="_blank" rel="noopener">developers.facebook.com/requests</a>.</li>
         <li>Each Instagram must be a <b>Business or Creator</b> account linked to its Facebook Page.</li>
         <li><b>App settings → Basic</b> → paste the <b>App ID</b> and <b>App secret</b> below.</li>
+        <li>If your app shows <b>Facebook Login for Business</b>: open <b>Configurations → Create configuration</b> (User access token, with instagram_basic, instagram_content_publish, pages_manage_posts, pages_read_engagement, pages_show_list, business_management) and paste its <b>Configuration ID</b> below.</li>
       </ol>
       <div class="opts" style="margin-top:0"><div><label class="f">App ID</label><input type="text" id="sMId" value="${esc(s.meta.appId || '')}"></div><div><label class="f">App secret</label><input type="password" id="sMSec" value="${esc(s.meta.appSecret || '')}"></div>
+      <div><label class="f">Login configuration ID <span class="muted">(Facebook Login for Business → Configurations)</span></label><input type="text" id="sMCfg" value="${esc(s.meta.configId || '')}" placeholder="Optional"></div>
       <div><label class="f">Graph API version <span class="muted">(leave as is)</span></label><input type="text" id="sGraph" value="${esc(s.graphVersion || 'v25.0')}"></div></div>
       <button class="btn primary" data-save="meta" style="margin-top:12px">Save Meta keys</button>` },
     { id:'clients', title:'Connect your accounts', desc:'Name each brand and sign in to its accounts', done: anyConn, body:`
@@ -1250,7 +1252,7 @@ function renderSetup() {
     const g = b.dataset.save, body = {};
     if (g === 'google') body.google = { clientId: $('#sGId').value, clientSecret: $('#sGSec').value };
     if (g === 'tiktok') body.tiktok = { clientKey: $('#sTId').value, clientSecret: $('#sTSec').value };
-    if (g === 'meta') { body.meta = { appId: $('#sMId').value, appSecret: $('#sMSec').value }; body.graphVersion = $('#sGraph').value; }
+    if (g === 'meta') { body.meta = { appId: $('#sMId').value, appSecret: $('#sMSec').value, configId: $('#sMCfg').value }; body.graphVersion = $('#sGraph').value; }
     await api('/api/settings', body); toast('Saved');
     openStep = null; await refresh(); await loadSettingsIntoSetup();
   });
