@@ -365,3 +365,20 @@ details[open] summary .chev{transform:rotate(180deg)}
 .pinbox::placeholder{letter-spacing:12px;color:var(--faint)}
 .fpcard{display:flex;gap:14px;align-items:center;margin-top:14px;padding:14px;border-radius:14px;background:var(--accentSoft);border:1px solid var(--accentLine)}
 .fpcard svg{width:34px;height:34px;color:var(--accent2);flex:none}
+
+/* ---------- emoji picker ---------- */
+.epick{position:absolute;top:calc(100% + 6px);left:0;z-index:30;width:min(400px,calc(100vw - 40px));background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadowLg);overflow:hidden;animation:pop .15s}
+.ephead{padding:10px 10px 6px;display:flex;flex-direction:column;gap:8px}
+.ephead input{padding:8px 11px}
+.tones{display:flex;gap:2px}
+.tones button{border:1px solid transparent;background:none;border-radius:8px;font-size:16px;padding:2px 5px;cursor:pointer}
+.tones button.on{border-color:var(--accent);background:var(--accentSoft)}
+.ecats{display:flex;justify-content:space-between;padding:0 8px 6px;border-bottom:1px solid var(--line)}
+.ecats button{border:0;background:none;font-size:17px;padding:4px 5px;border-radius:8px;cursor:pointer;opacity:.75}
+.ecats button:hover{background:var(--panel2);opacity:1}
+.egrid{height:280px;overflow-y:auto;padding:4px 8px 8px}
+.esec{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;padding:10px 4px 4px;position:sticky;top:-4px;background:var(--panel)}
+.ecells{display:grid;grid-template-columns:repeat(9,1fr)}
+.ecells button{border:0;background:none;font-size:23px;line-height:1;padding:5px 0;border-radius:8px;cursor:pointer;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.ecells button:hover{background:var(--accentSoft);transform:scale(1.12)}
+.efoot{border-top:1px solid var(--line);padding:7px 12px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

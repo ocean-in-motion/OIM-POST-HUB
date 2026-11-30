@@ -350,14 +350,144 @@ $('#clearCover').onclick = () => {
 };
 
 // ================= caption, templates, emoji =================
-$('#emojis').innerHTML = EMOJIS.map(e => `<button class="emoji" type="button">${e}</button>`).join('');
 let lastText = $('#caption');
 document.addEventListener('focusin', e => { if (e.target.matches('#caption, #perPlatformBox textarea, #title')) lastText = e.target; });
-$$('#emojis .emoji').forEach(b => b.onclick = () => {
+function insertText(txt) {
   const t = lastText, s = t.selectionStart ?? t.value.length;
-  t.value = t.value.slice(0, s) + b.textContent + t.value.slice(t.selectionEnd ?? s);
-  t.focus(); t.selectionStart = t.selectionEnd = s + b.textContent.length; onTextChange();
+  t.value = t.value.slice(0, s) + txt + t.value.slice(t.selectionEnd ?? s);
+  t.focus(); t.selectionStart = t.selectionEnd = s + txt.length; onTextChange();
+}
+
+// ---------- full emoji picker ----------
+const EMOJI_ALIASES = {
+  car:'🚗🚙🏎️🚘🚕🛻', cars:'🚗🚙🏎️🚘', truck:'🚚🛻🚛', drive:'🚗🛣️', dealer:'🚗🔑🤝', key:'🔑🗝️', house:'🏠🏡🏘️', home:'🏠🏡', money:'💰💵💸🤑💲', cash:'💵💰💸', price:'🏷️💲', sale:'🏷️🛍️💲🔥',
+  love:'❤️😍🥰💕💖', heart:'❤️🧡💛💚💙💜🖤🤍💕💖', happy:'😀😊😄😁', smile:'😊😀😁', sad:'😢😭', laugh:'😂🤣', lol:'😂🤣', fire:'🔥', hot:'🔥🥵', cool:'😎🆒',
+  party:'🎉🥳🎊', celebrate:'🎉🥳🍾🎊', congrats:'🎉🥳👏', thanks:'🙏', thank:'🙏', pray:'🙏', ok:'👌✅', yes:'✅👍', no:'❌🚫', new:'🆕✨', wow:'🤩😮😲',
+  phone:'📱📲☎️', call:'📞📲', link:'🔗', point:'👇👆👉👈', down:'👇⬇️', up:'👆⬆️', location:'📍', pin:'📍📌', star:'⭐🌟', sparkle:'✨', shine:'✨🌟',
+  hair:'💇💇‍♀️💈', salon:'💇‍♀️💅💈', nails:'💅', beauty:'💄💅💇‍♀️', plumbing:'🔧🚰🪠🛠️', plumber:'🔧🚰🪠', tools:'🔧🛠️🔨🪛', build:'🏗️🔨🧱', construction:'🏗️🚧👷',
+  music:'🎵🎶🎧🎤', dj:'🎧🎛️🎶', song:'🎵🎶🎤', camera:'📸📷', photo:'📸📷', video:'🎥📹🎬', clock:'⏰🕒', time:'⏰⏳🕒', check:'✅✔️', hundred:'💯',
+  strong:'💪', eyes:'👀', look:'👀', food:'🍔🍕🍗🌮', coffee:'☕', drink:'🥤🍹☕', atl:'🍑', atlanta:'🍑🏙️', georgia:'🍑', peach:'🍑', sun:'☀️🌞', weekend:'🎉😎🛍️',
+};
+const aliasCache = {};
+function aliasSet(w) {
+  if (!aliasCache[w]) {
+    const seg = window.Intl && Intl.Segmenter ? [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(EMOJI_ALIASES[w] || '')].map(x => x.segment) : [...(EMOJI_ALIASES[w] || '')];
+    aliasCache[w] = new Set(seg);
+  }
+  return aliasCache[w];
+}
+const TONES = ['', '\u{1F3FB}', '\u{1F3FC}', '\u{1F3FD}', '\u{1F3FE}', '\u{1F3FF}'];
+const CAT_ICONS = { 'Recently used':'🕘', 'Smileys & Emotion':'😀', 'People & Body':'👋', 'Animals & Nature':'🐻', 'Food & Drink':'🍔', 'Travel & Places':'🚗', 'Activities':'⚽', 'Objects':'💡', 'Symbols':'❤️', 'Flags':'🏁' };
+let emojiTone = store.get('emojiTone', 0);
+let recentEmoji = store.get('recentEmoji', EMOJIS.slice(0, 12));
+let emojiSupport = null; // emoji this device can show (very new ones may appear as boxes on older systems)
+function withTone(e, can) {
+  if (!can || !emojiTone || /\u{1F91D}|❤/u.test(e)) return e; // skip couples/handshake sequences
+  const parts = e.split('‍');
+  const cps = [...parts[0]];
+  if (cps[1] === '️') cps.splice(1, 1);
+  cps.splice(1, 0, TONES[emojiTone]);
+  parts[0] = cps.join('');
+  return parts.join('‍');
+}
+function deviceCanShow(list) {
+  // Draw each very-new emoji; if the system has no color glyph for it, it comes out blank or grey.
+  const c = document.createElement('canvas'); c.width = c.height = 20;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.textBaseline = 'top'; ctx.font = '16px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  const ok = new Set();
+  for (const e of list) {
+    ctx.clearRect(0, 0, 20, 20); ctx.fillText(e, 0, 0);
+    const d = ctx.getImageData(0, 0, 20, 20).data;
+    for (let i = 0; i < d.length; i += 4) { if (d[i+3] > 0 && (Math.abs(d[i]-d[i+1]) > 12 || Math.abs(d[i+1]-d[i+2]) > 12)) { ok.add(e); break; } }
+  }
+  return ok;
+}
+function emojiList() {
+  const groups = window.OIM_EMOJI || [];
+  if (!emojiSupport) {
+    const newer = groups.flatMap(g => g[1]).filter(x => x[3] >= 13).map(x => x[0]);
+    const ok = deviceCanShow(newer);
+    emojiSupport = x => x[3] < 13 || ok.has(x[0]);
+  }
+  return groups.map(([name, list]) => [name, list.filter(emojiSupport)]);
+}
+function rememberEmoji(e) {
+  recentEmoji = [e, ...recentEmoji.filter(x => x !== e)].slice(0, 24);
+  store.set('recentEmoji', recentEmoji); renderQuickEmoji();
+}
+function renderQuickEmoji() {
+  $('#emojiQuick').innerHTML = recentEmoji.slice(0, 10).map(e => `<button class="emoji" type="button" title="Recently used">${e}</button>`).join('');
+  $$('#emojiQuick .emoji').forEach(b => b.onclick = () => { insertText(b.textContent); rememberEmoji(b.textContent); });
+}
+$('#emojis').innerHTML = `<button class="btn small" type="button" id="emojiOpen"><span style="font-size:15px">😀</span>All emoji${icon('chevDown','sm')}</button><span id="emojiQuick" class="row" style="gap:0"></span>
+  <div class="epick hidden" id="epick">
+    <div class="ephead">
+      <input type="text" id="eSearch" placeholder="Search emoji — e.g. car, heart, fire" autocomplete="off">
+      <div class="tones" id="eTones" title="Skin tone">${['✋','✋🏻','✋🏼','✋🏽','✋🏾','✋🏿'].map((t, i) => `<button type="button" data-tone="${i}" class="${i === emojiTone ? 'on' : ''}">${t}</button>`).join('')}</div>
+    </div>
+    <div class="ecats" id="eCats"></div>
+    <div class="egrid" id="eGrid"></div>
+    <div class="efoot" id="eFoot">Click to add · it stays open so you can add more</div>
+  </div>`;
+renderQuickEmoji();
+function renderEmojiGrid() {
+  const q = $('#eSearch').value.trim().toLowerCase();
+  const groups = emojiList();
+  let html = '';
+  if (q) {
+    const words = q.split(/\s+/);
+    const boostHas = (e, w) => aliasSet(w).has(e);
+    const score = x => {
+      const ws = x[1].split(/[\s:,\-]+/); let total = 0;
+      for (const w of words) {
+        if (EMOJI_ALIASES[w] && boostHas(x[0], w)) { total += 20; continue; }
+        const sc = ws.includes(w) ? 3 : ws.some(t => t.startsWith(w)) ? 2 : x[1].includes(w) ? 1 : 0;
+        if (!sc) return 0; total += sc;
+      }
+      return total;
+    };
+    const hits = groups.flatMap(g => g[1]).map(x => [x, score(x)]).filter(h => h[1]).sort((a, b) => b[1] - a[1]).map(h => h[0]).slice(0, 240);
+    html = hits.length ? `<div class="esec">Results</div><div class="ecells">${hits.map(x => `<button type="button" data-e="${withTone(x[0], x[2])}" title="${esc(x[1])}">${withTone(x[0], x[2])}</button>`).join('')}</div>` : `<div class="empty small">No emoji match “${esc(q)}”.</div>`;
+  } else {
+    if (recentEmoji.length) html += `<div class="esec" id="ecat-0">Recently used</div><div class="ecells">${recentEmoji.map(e => `<button type="button" data-e="${e}">${e}</button>`).join('')}</div>`;
+    groups.forEach(([name, list], i) => {
+      html += `<div class="esec" id="ecat-${i+1}">${esc(name)}</div><div class="ecells">${list.map(x => `<button type="button" data-e="${withTone(x[0], x[2])}" title="${esc(x[1])}">${withTone(x[0], x[2])}</button>`).join('')}</div>`;
+    });
+  }
+  $('#eGrid').innerHTML = html;
+  $('#eCats').classList.toggle('hidden', !!q);
+}
+function renderEmojiCats() {
+  const names = ['Recently used', ...(window.OIM_EMOJI || []).map(g => g[0])];
+  $('#eCats').innerHTML = names.map((n, i) => `<button type="button" data-cat="${i}" title="${esc(n)}">${CAT_ICONS[n] || '•'}</button>`).join('');
+  $$('#eCats [data-cat]').forEach(b => b.onclick = () => {
+    const el = document.getElementById('ecat-' + b.dataset.cat);
+    if (el) $('#eGrid').scrollTo({ top: el.offsetTop - $('#eGrid').offsetTop, behavior: 'smooth' });
+  });
+}
+$('#emojiOpen').onclick = e => {
+  e.stopPropagation();
+  const p = $('#epick'), opening = p.classList.contains('hidden');
+  p.classList.toggle('hidden');
+  if (opening) { renderEmojiCats(); renderEmojiGrid(); $('#eSearch').value = ''; setTimeout(() => $('#eSearch').focus(), 20); }
+};
+$('#eGrid').addEventListener('click', e => {
+  const b = e.target.closest('[data-e]'); if (!b) return;
+  insertText(b.dataset.e); rememberEmoji(b.dataset.e);
+  $('#eFoot').textContent = `Added ${b.dataset.e}${b.title ? ' · ' + b.title : ''}`;
 });
+$('#eSearch').addEventListener('input', renderEmojiGrid);
+$('#eSearch').addEventListener('keydown', e => {
+  if (e.key === 'Escape') $('#epick').classList.add('hidden');
+  if (e.key === 'Enter') { e.preventDefault(); const first = $('#eGrid [data-e]'); if (first) first.click(); }
+});
+$$('#eTones [data-tone]').forEach(b => b.onclick = () => {
+  emojiTone = Number(b.dataset.tone); store.set('emojiTone', emojiTone);
+  $$('#eTones [data-tone]').forEach(x => x.classList.toggle('on', x === b)); renderEmojiGrid();
+});
+document.addEventListener('mousedown', e => { if (!e.target.closest('#epick, #emojiOpen')) $('#epick').classList.add('hidden'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#epick').classList.add('hidden'); });
 function onTextChange(){ saveDraft(); renderAll(); }
 ['#caption','#title'].forEach(s => $(s).addEventListener('input', onTextChange));
 $('#perPlatform').onchange = e => {

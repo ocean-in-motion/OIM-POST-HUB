@@ -17,7 +17,8 @@
 - **Calendar**: a month view of scheduled and published posts. Click any post to reschedule it, post it now, or cancel it.
 - **Light and dark mode**, a sidebar layout, and a phone-friendly view.
 - **iPhone notifications, free.** Get a push notification for each post as it goes **fully live** (which brand, which app, the time, with a tap-through link), when something fails, and a summary when a batch finishes. It uses the free **ntfy** app, so there's no developer license or App Store build. The Hub waits for YouTube and Facebook to finish processing before it says "live."
-- **Extras:** scheduling, caption templates, an emoji bar, a different caption per platform, Instagram collaborators, TikTok privacy and AI-content labels, YouTube category, visibility and tags. Your draft autosaves, and you get a **ding** when posts finish.
+- **Full emoji picker:** every standard emoji, with search (try "car", "money", "hair"), categories, skin tones and a recently-used row.
+- **Extras:** scheduling, caption templates, a different caption per platform, Instagram collaborators, TikTok privacy and AI-content labels, YouTube category, visibility and tags. Your draft autosaves, and you get a **ding** when posts finish.
 
 | Platform previews | Hashtag rules |
 |---|---|
@@ -46,7 +47,7 @@ Plan on about an hour. Most of it is filling in forms on Google, TikTok and Meta
 
 ## Step 3: Start it
 - **Windows:** double-click **`Start Social Hub (Windows).bat`**
-- **Mac:** double-click **`Start Social Hub (Mac).command`**. The first time, right-click it and choose **Open**, then click Open again.
+- **Mac:** double-click **`Start Social Hub (Mac).command`**. **The first time only,** macOS blocks it because it was downloaded from the internet. Click **Done**, then go to **System Settings → Privacy & Security**, scroll down, click **Open Anyway**, and double-click the file again. The Hub then clears that flag from all its own files, so you won't see the warning again.
 - **Or** open a terminal in the folder and run `npm start`.
 
 Your browser opens to **http://localhost:5757**. Bookmark it.
@@ -54,6 +55,14 @@ Your browser opens to **http://localhost:5757**. Bookmark it.
 **The first time, you'll choose a PIN** (4–8 numbers). Right after that, the Hub offers to set up **fingerprint unlock** using Windows Hello (fingerprint, face or your PC's PIN) or Touch ID on a Mac. From then on, the Hub asks for your fingerprint when you open it, and your PIN works as a backup. It locks itself after 12 hours, or click your name → **Lock** to lock it now. Keep the small black window open while you use it, because closing it stops the Hub.
 
 > Open the Hub at **http://localhost:5757** (not 127.0.0.1). Fingerprint unlock only works on the `localhost` address, and the Hub switches you there automatically.
+
+**Start automatically (recommended), so you never have to open anything:**
+- **Mac:** first move the Hub folder into your **home folder** (Finder → Go → Home). macOS blocks background apps in Desktop, Documents and Downloads. Then double-click **`Run at Startup (Mac).command`** once.
+- **Windows:** double-click **`Run at Startup (Windows).bat`** once.
+
+After that, the Hub is always running in the background. Just open your **http://localhost:5757** bookmark and unlock with your fingerprint.
+
+**Getting updates:** double-click **`Update Social Hub (Mac).command`** or **`Update Social Hub (Windows).bat`**. It downloads the newest version from GitHub and keeps your PIN, keys, accounts and history. No re-downloading the ZIP, and no security warnings.
 
 **Optional (Windows): start automatically.** Double-click **`Run at Startup (Windows).bat`** once. The Hub will then start quietly every time you sign in to Windows, so scheduled posts go out even if you forget to open it. Run the file again to turn this off.
 

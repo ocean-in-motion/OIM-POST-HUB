@@ -350,6 +350,7 @@ async function handle(req, res) {
 
     if (p === '/' || p === '/index.html') return serveFile(res, '/index.html');
     if (p === '/app.js' && req.method === 'GET') return serveFile(res, '/app.js');
+    if (p === '/emoji-data.js' && req.method === 'GET') return serveFile(res, '/emoji-data.js');
 
     if (p === '/api/state' && req.method === 'GET') return send(res, 200, publicState(user));
     if (p === '/api/auth/passkey/register-options' && req.method === 'POST') {
