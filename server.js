@@ -72,7 +72,7 @@ const SECURITY_HEADERS = {
   'X-Frame-Options': 'DENY',
   ...(SECURE ? { 'Strict-Transport-Security': 'max-age=15552000' } : {}),
 };
-const APP_CSP = "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+const APP_CSP = "default-src 'self'; img-src 'self' blob: data: https:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 function send(res, status, body, headers = {}) {
   const isObj = typeof body === 'object' && !Buffer.isBuffer(body);
   res.writeHead(status, { 'Content-Type': isObj ? 'application/json' : 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY_HEADERS, ...headers });
@@ -476,6 +476,22 @@ async function handle(req, res) {
     }
 
 
+    // ---- TikTok creator info (shown on the posting screen, per TikTok's rules) ----
+    if (p === '/api/tiktok/creator' && req.method === 'GET') {
+      const clientId = url.searchParams.get('clientId');
+      if (!ownsClient(user, clientId)) return forbid();
+      const t = store.getTokens()[clientId] || {};
+      if (!t.tiktok) return send(res, 400, { error: 'TikTok isn\'t connected for this brand.' });
+      try {
+        const saveTokens = (key, value) => { const all = store.getTokens(); all[clientId] = all[clientId] || {}; all[clientId][key] = value; store.saveTokens(all); };
+        const info = await platforms.tiktokCreatorInfo({ settings: settingsNow(), clientTokens: t, saveTokens });
+        return send(res, 200, {
+          nickname: info.creator_nickname || t.tiktok.displayName, username: info.creator_username || null, avatar: info.creator_avatar_url || null,
+          privacyOptions: info.privacy_level_options || [], commentDisabled: !!info.comment_disabled, duetDisabled: !!info.duet_disabled, stitchDisabled: !!info.stitch_disabled,
+          maxDuration: info.max_video_post_duration_sec || null,
+        });
+      } catch (e) { return send(res, 200, { error: e.message }); }
+    }
     // ---- library ----
     if (p === '/api/library' && req.method === 'GET') return send(res, 200, store.getLibrary(user.id));
     if (p === '/api/library' && req.method === 'POST') {

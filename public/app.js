@@ -131,6 +131,7 @@ function show(view) {
   $$('[data-view]').forEach(x => x.classList.toggle('on', x.dataset.view === view));
   ['create','calendar','accounts','setup'].forEach(v => $('#view-'+v).classList.toggle('hidden', v !== view));
   if (view === 'calendar') loadQueue();
+  if (view === 'create' && typeof loadTikTokCreators === 'function') loadTikTokCreators();
   if (view === 'setup') loadSettingsIntoSetup();
   window.scrollTo({ top:0 });
 }
@@ -618,13 +619,14 @@ function renderTargets() {
         return `<td><button class="tog ${p} ${selected.has(key)?'on':''} ${ok?'':'off'}" data-key="${key}" data-ok="${ok?1:0}" title="${ok ? esc(c.connections[p].name) : 'Not connected — click to set up'}">${ICONS[p]}</button></td>`;
       }).join('')}</tr>`).join('') + '</table>' +
       `<div class="row" style="margin-top:4px;gap:6px"><button class="btn small ghost" id="selAll">Select all connected</button><button class="btn small ghost" id="selNone">Clear</button></div>`;
-    $('#selAll').onclick = () => { state.clients.forEach(c => ORDER.forEach(p => connected(c, p) && selected.add(`${c.id}:${p}`))); store.set('selected', [...selected]); renderTargets(); renderAll(); };
+    $('#selAll').onclick = () => { state.clients.forEach(c => ORDER.forEach(p => connected(c, p) && selected.add(`${c.id}:${p}`))); store.set('selected', [...selected]); renderTargets(); renderAll(); loadTikTokCreators(); };
     $('#selNone').onclick = () => { selected.clear(); store.set('selected', []); renderTargets(); renderAll(); };
   }
   wrap.querySelectorAll('[data-key]').forEach(b => b.onclick = () => {
     if (b.dataset.ok !== '1') return show('accounts');
     const k = b.dataset.key; selected.has(k) ? selected.delete(k) : selected.add(k);
     store.set('selected', [...selected]); renderTargets(); renderAll();
+    if (k.endsWith(':tiktok')) loadTikTokCreators();
   });
 }
 const selectedPlatforms = () => [...new Set([...selected].map(k => k.split(':')[1]))];
@@ -725,6 +727,75 @@ function renderPreview() {
 }
 $('#pvClient').onchange = renderPreview;
 
+// ================= TikTok posting rules (creator info, privacy, interactions, disclosure) =================
+const ttInfo = {}; // clientId -> creator info (or {error})
+const PRIVACY_LABEL = { PUBLIC_TO_EVERYONE:'Everyone', MUTUAL_FOLLOW_FRIENDS:'Friends', FOLLOWER_OF_CREATOR:'Followers', SELF_ONLY:'Only me' };
+const ttClients = () => [...selected].filter(k => k.endsWith(':tiktok')).map(k => k.split(':')[0]);
+async function loadTikTokCreators() {
+  const ids = ttClients();
+  await Promise.all(ids.map(async id => {
+    ttInfo[id] = { loading: true };
+    try { ttInfo[id] = await api(`/api/tiktok/creator?clientId=${encodeURIComponent(id)}`); } catch (e) { ttInfo[id] = { error: e.message }; }
+  }));
+  renderAll();
+}
+function tiktokState() {
+  const infos = ttClients().map(id => ({ id, ...(ttInfo[id] || { loading: true }) }));
+  const ready = infos.filter(i => !i.error && !i.loading);
+  let options = ['PUBLIC_TO_EVERYONE', 'MUTUAL_FOLLOW_FRIENDS', 'FOLLOWER_OF_CREATOR', 'SELF_ONLY'];
+  ready.forEach(i => { options = options.filter(o => (i.privacyOptions || []).includes(o)); });
+  const maxes = ready.map(i => i.maxDuration).filter(Boolean);
+  return {
+    infos, options,
+    commentOff: ready.some(i => i.commentDisabled), duetOff: ready.some(i => i.duetDisabled), stitchOff: ready.some(i => i.stitchDisabled),
+    maxDuration: maxes.length ? Math.min(...maxes) : null,
+    errors: infos.filter(i => i.error).map(i => `${(state.clients.find(c => c.id === i.id) || {}).name || 'Account'}: ${i.error}`),
+  };
+}
+function renderTikTok() {
+  const on = ttClients().length > 0;
+  $('#ttConsent').classList.toggle('hidden', !on);
+  $('#ttSumNote').textContent = on ? '' : ' · pick a TikTok account to set these';
+  if (!on) return;
+  if (!$('#ttDetails').open && !renderTikTok.opened) { $('#ttDetails').open = true; renderTikTok.opened = true; }
+  const st = tiktokState();
+  // who it posts to (TikTok requires showing the nickname)
+  $('#ttCreators').innerHTML = `<span class="small muted" style="align-self:center">Posting to TikTok as</span>` + st.infos.map(i => {
+    const c = state.clients.find(x => x.id === i.id) || {};
+    if (i.loading) return `<span class="ttc"><span class="ph">…</span>Checking ${esc(c.name || '')}…</span>`;
+    if (i.error) return `<span class="ttc err"><span class="ph" style="background:var(--err)">!</span>${esc(c.name || '')}: can't post right now</span>`;
+    return `<span class="ttc">${i.avatar ? `<img src="${esc(i.avatar)}" alt="">` : `<span class="ph">${esc((i.nickname || '?')[0].toUpperCase())}</span>`}<b>${esc(i.nickname || '')}</b>${i.username ? `<span class="muted">@${esc(i.username)}</span>` : ''}</span>`;
+  }).join('');
+  // privacy: only the options TikTok allows, no default
+  const sel = $('#ttPrivacy'), cur = sel.value, branded = $('#ttDisclose').checked && $('#ttBrandContent').checked;
+  sel.innerHTML = `<option value="" disabled ${cur ? '' : 'selected'}>Select who can view…</option>` + st.options.map(o => {
+    const dis = branded && o === 'SELF_ONLY';
+    return `<option value="${o}" ${dis ? 'disabled title="Branded content visibility cannot be set to private."' : ''}>${PRIVACY_LABEL[o]}${dis ? ' (not allowed for branded content)' : ''}</option>`;
+  }).join('');
+  if (cur && st.options.includes(cur) && !(branded && cur === 'SELF_ONLY')) sel.value = cur; else sel.value = '';
+  // interactions: off by default; greyed out if the account turned them off
+  [['ttAllowComment','lblComment',st.commentOff,'Comments'],['ttAllowDuet','lblDuet',st.duetOff,'Duet'],['ttAllowStitch','lblStitch',st.stitchOff,'Stitch']].forEach(([id, lbl, off, name]) => {
+    const box = $('#' + id); box.disabled = off; if (off) box.checked = false;
+    $('#' + lbl).classList.toggle('off', off); $('#' + lbl).title = off ? `${name} is turned off in this account's TikTok settings` : '';
+  });
+  // disclosure
+  const disc = $('#ttDisclose').checked, mine = $('#ttBrandOrganic').checked, paid = $('#ttBrandContent').checked;
+  $('#ttDiscBox').classList.toggle('hidden', !disc);
+  const priv = sel.value === 'SELF_ONLY';
+  $('#ttBrandContent').disabled = priv; $('#lblBranded').classList.toggle('off', priv);
+  $('#lblBranded').title = priv ? 'Branded content visibility cannot be set to private.' : '';
+  if (priv && paid) $('#ttBrandContent').checked = false;
+  $('#ttLabelNote').textContent = !disc ? '' : paid ? 'Your video will be labeled as “Paid partnership”' : mine ? 'Your video will be labeled as “Promotional content”' : 'Choose at least one option above.';
+  // consent wording, shown right before the Post button
+  const music = '<a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener">Music Usage Confirmation</a>';
+  const bc = '<a href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank" rel="noopener">Branded Content Policy</a>';
+  $('#ttConsent').innerHTML = `<span class="badge xs b-tiktok" style="vertical-align:-5px;margin-right:6px">${ICONS.tiktok}</span>` + (disc && paid ? `By posting, you agree to TikTok's ${bc} and ${music}.` : `By posting, you agree to TikTok's ${music}.`);
+  const needPick = disc && !mine && !paid;
+  $('#postBtn').title = needPick ? 'You need to indicate if your content promotes yourself, a third party, or both.' : '';
+}
+['#ttPrivacy','#ttDisclose','#ttBrandOrganic','#ttBrandContent','#ttAllowComment','#ttAllowDuet','#ttAllowStitch'].forEach(id => $(id).addEventListener('change', renderAll));
+$('#ttPrivacy').addEventListener('change', () => { if ($('#ttPrivacy').value === 'SELF_ONLY' && $('#ttBrandContent').checked) toast('Branded content can\'t be private', 'info'); });
+
 // ================= checks =================
 function runChecks() {
   const items = [], add = (lvl, p, txt) => items.push({ lvl, p, txt });
@@ -745,8 +816,13 @@ function runChecks() {
       if (media.coverSource !== 'none') add('info', P.label, 'Custom thumbnail needs a phone-verified channel.');
     }
     if (pid === 'tiktok') {
+      const tt = tiktokState();
+      tt.errors.forEach(e => add('err', P.label, e));
+      if (!$('#ttPrivacy').value) add('err', P.label, 'Choose who can view the TikTok video (TikTok options).');
+      if ($('#ttDisclose').checked && !$('#ttBrandOrganic').checked && !$('#ttBrandContent').checked) add('err', P.label, 'You need to indicate if your content promotes yourself, a third party, or both.');
+      if (tt.maxDuration && d > tt.maxDuration + 0.5) add('err', P.label, `This account can post videos up to ${Math.floor(tt.maxDuration / 60)}:${String(tt.maxDuration % 60).padStart(2, '0')} long.`);
       if (o === 'horizontal') add('warn', P.label, 'Horizontal video will be letterboxed — 9:16 fills the screen.');
-      if (d > 600) add('warn', P.label, 'Over 10 minutes — some accounts can\'t post this length through the API.');
+      if (!tt.maxDuration && d > 600) add('warn', P.label, 'Over 10 minutes — some accounts can\'t post this length through the API.');
       if (d && d < 3) add('err', P.label, 'Under 3 seconds.');
       if (media.coverSource === 'image') add('info', P.label, 'Uses your chosen frame as the cover (API rule).');
     }
@@ -800,7 +876,7 @@ function renderAll() {
   if (renderQueued) return; renderQueued = true;
   requestAnimationFrame(() => {
     renderQueued = false;
-    renderTagBox(); renderTagPlan(); renderCounts(); renderFileInfo(); renderPreview();
+    renderTagBox(); renderTagPlan(); renderCounts(); renderFileInfo(); renderPreview(); renderTikTok();
     updatePostState(runChecks().errs);
   });
 }
@@ -840,7 +916,8 @@ function collectOptions() {
   const yp = tagPlan('youtube');
   return {
     youtube: { privacy: $('#ytPrivacy').value, categoryId: $('#ytCat').value, madeForKids: $('#ytKids').checked, notifySubscribers: $('#ytNotify').checked, tags: $('#ytTags').checked ? yp.used.concat(yp.inCap) : [] },
-    tiktok: { privacy: $('#ttPrivacy').value, disableComment: $('#ttNoComment').checked, disableDuet: $('#ttNoDuet').checked, disableStitch: $('#ttNoStitch').checked, brandOrganic: $('#ttBrandOrganic').checked, brandContent: $('#ttBrandContent').checked, aiGenerated: $('#ttAI').checked },
+    tiktok: { privacy: $('#ttPrivacy').value, allowComment: $('#ttAllowComment').checked, allowDuet: $('#ttAllowDuet').checked, allowStitch: $('#ttAllowStitch').checked,
+      brandOrganic: $('#ttDisclose').checked && $('#ttBrandOrganic').checked, brandContent: $('#ttDisclose').checked && $('#ttBrandContent').checked, aiGenerated: $('#ttAI').checked },
     facebook: { format: orientation() === 'horizontal' ? 'video' : 'reel' },
     instagram: { shareToFeed: $('#igFeed').checked, collaborators: $('#igCollab').value.split(',').map(s => s.trim().replace(/^@/, '')).filter(Boolean) },
   };
@@ -1211,6 +1288,7 @@ if (location.hostname === '127.0.0.1') location.replace(location.href.replace('1
   await refresh().catch(() => {});
   await loadSettingsIntoSetup();
   refreshQueueCount();
+  loadTikTokCreators();
   if (!stepsDef().slice(1, 5).some(s => s.done) && !store.get('seenSetup', false)) { store.set('seenSetup', true); show('setup'); }
   if (new URLSearchParams(location.search).has('welcome')) {
     history.replaceState(null, '', '/');

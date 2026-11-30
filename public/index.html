@@ -141,16 +141,24 @@
                   <label class="check"><input type="checkbox" id="ytKids"> Made for kids</label>
                 </div>
               </details>
-              <details><summary><span class="badge xs b-tiktok" data-ic="tiktok"></span>TikTok options<i data-i="chevDown" class="chev"></i></summary>
+              <details id="ttDetails"><summary><span class="badge xs b-tiktok" data-ic="tiktok"></span>TikTok options<span class="muted small" id="ttSumNote" style="font-weight:500"></span><i data-i="chevDown" class="chev"></i></summary>
+                <div id="ttCreators" class="ttcreators"></div>
                 <div class="opts">
-                  <div><label class="f">Who can view</label><select id="ttPrivacy"><option value="PUBLIC_TO_EVERYONE">Everyone</option><option value="MUTUAL_FOLLOW_FRIENDS">Friends</option><option value="FOLLOWER_OF_CREATOR">Followers</option><option value="SELF_ONLY">Only me</option></select></div><div></div>
-                  <label class="check"><input type="checkbox" id="ttNoComment"> Turn off comments</label>
-                  <label class="check"><input type="checkbox" id="ttNoDuet"> Turn off Duet</label>
-                  <label class="check"><input type="checkbox" id="ttNoStitch"> Turn off Stitch</label>
+                  <div><label class="f" for="ttPrivacy">Who can view this video <span style="color:var(--err)">*</span></label><select id="ttPrivacy"><option value="" selected disabled>Select who can view…</option></select></div><div></div>
+                  <label class="check" id="lblComment"><input type="checkbox" id="ttAllowComment"> Allow comments</label>
+                  <label class="check" id="lblDuet"><input type="checkbox" id="ttAllowDuet"> Allow Duet</label>
+                  <label class="check" id="lblStitch"><input type="checkbox" id="ttAllowStitch"> Allow Stitch</label>
                   <label class="check"><input type="checkbox" id="ttAI"> AI-generated content label</label>
-                  <label class="check"><input type="checkbox" id="ttBrandOrganic"> Promotes your own business</label>
-                  <label class="check"><input type="checkbox" id="ttBrandContent"> Paid partnership</label>
                 </div>
+                <div class="ttdisc">
+                  <label class="check"><input type="checkbox" id="ttDisclose"> <span><b>Content disclosure</b> <span class="muted">· turn on if this video promotes a brand, product or service</span></span></label>
+                  <div id="ttDiscBox" class="hidden" style="margin:8px 0 0 24px;display:grid;gap:6px">
+                    <label class="check"><input type="checkbox" id="ttBrandOrganic"> <span><b>Your brand</b> <span class="muted">· you're promoting yourself or your own business</span></span></label>
+                    <label class="check" id="lblBranded"><input type="checkbox" id="ttBrandContent"> <span><b>Branded content</b> <span class="muted">· you're promoting another brand or a third party</span></span></label>
+                    <div class="small" id="ttLabelNote" style="color:var(--accent2);font-weight:600"></div>
+                  </div>
+                </div>
+                <p class="small muted" style="margin:10px 0 0">After you post, it may take a few minutes for the video to show up on the TikTok profile.</p>
               </details>
               <details><summary><span class="badge xs b-instagram" data-ic="instagram"></span>Instagram options<i data-i="chevDown" class="chev"></i></summary>
                 <div class="opts">
@@ -171,6 +179,7 @@
               <input type="datetime-local" id="schedAt" class="hidden" style="width:240px">
             </div>
             <p class="muted small hidden" id="schedNote" style="margin:8px 0 0"></p>
+            <p class="small muted hidden" id="ttConsent" style="margin:14px 0 0"></p>
             <div class="postbar">
               <span class="muted" id="postHint">Add a video to get started.</span>
               <button class="btn primary lg" id="postBtn" disabled><i data-i="send"></i><span>Post now</span></button>
