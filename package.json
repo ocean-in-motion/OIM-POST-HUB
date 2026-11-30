@@ -1,7 +1,7 @@
 {
   "name": "oim-social-hub",
   "version": "3.0.0",
-  "description": "OIM Social Hub — post one video to YouTube, TikTok, Instagram and Facebook for multiple clients, sending the original file with no re-encoding.",
+  "description": "OIM SOCIAL HUB — post one video to YouTube, TikTok, Instagram and Facebook for multiple clients, sending the original file with no re-encoding.",
   "main": "server.js",
   "private": true,
   "scripts": {

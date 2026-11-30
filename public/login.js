@@ -14,7 +14,7 @@
     const setup = !st.hasUsers;
     show('#hName', setup); show('#fCode', setup && st.needsSetupCode);
     $('#title').textContent = setup ? 'Create your login' : 'Welcome back';
-    $('#sub').textContent = setup ? 'Set up the email and password for your Hub.' : 'Sign in to your Social Hub.';
+    $('#sub').textContent = setup ? 'Set up the email and password for your Hub.' : 'Sign in to your SOCIAL HUB.';
     $('#hgo').textContent = setup ? 'Create login' : 'Sign in';
     $('#form').addEventListener('submit', async e => {
       e.preventDefault(); $('#herr').textContent = ''; $('#hgo').disabled = true;

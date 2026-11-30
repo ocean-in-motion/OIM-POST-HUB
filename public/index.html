@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OIM Social Hub</title>
+<title>OIM SOCIAL HUB</title>
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json">
@@ -44,7 +44,8 @@
 
     <!-- ================= CREATE ================= -->
     <section id="view-create">
-      <div class="pagehead"><div><h1>Create a post</h1><p>One upload, every platform, original quality.</p></div><span class="spacer"></span><span class="muted small" id="draftNote"></span></div>
+      <div class="ctabs" id="clientTabs" role="tablist" aria-label="Brands"></div>
+      <div class="pagehead"><div><h1 id="createTitle">Create a post</h1><p id="createSub">One upload, every platform, original quality.</p></div><span class="spacer"></span><span class="muted small" id="draftNote"></span></div>
       <div class="layout">
         <div class="stack">
           <div class="two">
@@ -100,7 +101,7 @@
 
           <div class="card">
             <h3><span class="n">3</span> Caption
-              <span class="right row" style="gap:6px"><select id="tplSelect" style="width:auto;padding:6px 8px;font-size:12.5px"><option value="">Insert template…</option></select><button class="btn small ghost" id="saveTpl">Save as template</button></span>
+              <span class="right row" style="gap:6px"><button class="btn small" id="pasteBtn" title="Paste what you copied into the caption"><i data-i="paste" class="sm"></i>Paste</button><select id="tplSelect" style="width:auto;padding:6px 8px;font-size:12.5px"><option value="">Insert template…</option></select><button class="btn small ghost" id="saveTpl">Save as template</button></span>
             </h3>
             <label class="f" for="title">Title <span class="muted">(YouTube &amp; Facebook · blank = first line of caption)</span></label>
             <input type="text" id="title" maxlength="100" placeholder="Video title">
@@ -189,7 +190,7 @@
 
         <div class="stack sticky">
           <div class="card">
-            <h3><i data-i="eye" class="sm"></i>Preview <span class="right"><select id="pvClient" style="width:auto;padding:4px 8px;font-size:12px"></select></span></h3>
+            <h3><i data-i="eye" class="sm"></i>Preview</h3>
             <div class="ptabs" id="ptabs"></div>
             <div id="previewBox"></div>
             <div class="pv-note muted" id="pvNote"></div>
@@ -233,7 +234,7 @@
       <div class="hero">
         <div class="ring"><svg width="88" height="88"><circle cx="44" cy="44" r="36" stroke="rgba(255,255,255,.25)" stroke-width="9" fill="none"/><circle id="ringArc" cx="44" cy="44" r="36" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2" style="transition:.5s"/></svg><b id="ringTxt">0/6</b></div>
         <img src="/logo-white.png" alt="" style="width:60px;height:60px;opacity:.95;flex:none">
-        <div><h2>Let's get your Social Hub ready</h2><p>A few one-time steps. Each shows a check when it's done — stop and come back any time.</p></div>
+        <div><h2>Let's get your SOCIAL HUB ready</h2><p>A few one-time steps. Each shows a check when it's done — stop and come back any time.</p></div>
       </div>
       <div id="steps"></div>
       <div class="note" style="margin-top:16px"><b>After setup — make posts public.</b> YouTube and TikTok keep posts from new apps private until they approve the app. Submit the <a href="https://support.google.com/youtube/contact/yt_api_form" target="_blank" rel="noopener">YouTube API audit form</a> and TikTok's app review (TikTok developer app → Submit for review).</div>

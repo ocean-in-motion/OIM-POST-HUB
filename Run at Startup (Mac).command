@@ -1,5 +1,5 @@
 #!/bin/bash
-# Turns on (or off) starting OIM Social Hub automatically when you log in to your Mac.
+# Turns on (or off) starting OIM SOCIAL HUB automatically when you log in to your Mac.
 cd "$(dirname "$0")"
 xattr -dr com.apple.quarantine . 2>/dev/null
 export PATH="/usr/local/bin:/opt/homebrew/bin:$PATH"
@@ -9,7 +9,7 @@ NODE="$(command -v node)"
 echo
 if [ -f "$PLIST" ]; then
   launchctl unload "$PLIST" 2>/dev/null; rm -f "$PLIST"
-  echo "  OIM Social Hub will NO LONGER start automatically. Run this again to turn it back on."
+  echo "  OIM SOCIAL HUB will NO LONGER start automatically. Run this again to turn it back on."
 else
   if [ -z "$NODE" ]; then echo "  Install Node.js from https://nodejs.org first."; read -n 1 -s -r; exit 1; fi
   case "$HUB" in
@@ -33,7 +33,7 @@ else
 </dict></plist>
 PL
   launchctl load -w "$PLIST"
-  echo "  Done! OIM Social Hub now runs quietly in the background whenever you're logged in."
+  echo "  Done! OIM SOCIAL HUB now runs quietly in the background whenever you're logged in."
   echo "  Just open http://localhost:5757 (bookmark it). Run this file again to turn it off."
   sleep 2; open http://localhost:5757
 fi

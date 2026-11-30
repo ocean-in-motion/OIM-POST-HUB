@@ -1,4 +1,4 @@
-// OIM Social Hub — app
+// OIM SOCIAL HUB — app
 'use strict';
 
 // ================= icons =================
@@ -33,6 +33,7 @@ const ICON_PATHS = {
   trash:'<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   external:'<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
   clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  paste:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',
   list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   eye:'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
@@ -78,9 +79,15 @@ const store = { get(k, d){ try { const v = localStorage.getItem('oim.'+k); retur
 let state = { clients:[], configured:{} };
 let library = { hashtagGroups:[], templates:[] };
 const selected = new Set(store.get('selected', []));
-const media = { file:null, url:null, videoId:null, uploading:false, uploadPromise:null, w:0, h:0, duration:0, playable:true,
-  rotation:0, postAs:'auto', coverSource:'none', coverBlob:null, coverUrl:null, frameUrl:null, coverId:null, coverFrameMs:0 };
-let tags = store.get('tags', []);
+const newMedia = () => ({ file:null, url:null, videoId:null, uploading:false, uploadPromise:null, w:0, h:0, duration:0, playable:true,
+  rotation:0, postAs:'auto', coverSource:'none', coverBlob:null, coverUrl:null, frameUrl:null, coverId:null, coverFrameMs:0, coverUi:null, status:'' });
+let media = newMedia();
+// Each brand is its own page: its own video, caption, hashtags and accounts. Nothing is shared between brands.
+let activeClient = store.get('activeClient', null);
+const workspaces = {}; // brand id -> that brand's video/cover state
+const currentClient = () => state.clients.find(c => c.id === activeClient) || null;
+const activeSel = () => [...selected].filter(k => activeClient && k.startsWith(activeClient + ':'));
+let tags = [];
 let previewPlatform = 'tiktok';
 let when = 'now';
 let currentView = 'create';
@@ -123,7 +130,16 @@ async function api(path, body) {
   if (!r.ok) throw new Error(j.error || r.statusText);
   return j;
 }
-async function refresh() { state = await api('/api/state'); renderMe(); renderTargets(); renderAccounts(); renderSetup(); renderAll(); }
+async function refresh() {
+  state = await api('/api/state');
+  if (!refresh.booted && state.clients.some(c => c.id === activeClient)) { refresh.booted = true; switchClient(activeClient, true); }
+  else if (!state.clients.some(c => c.id === activeClient)) {
+    refresh.booted = true;
+    const first = state.clients[0] ? state.clients[0].id : null;
+    if (first) { migrateOldDraft(first); switchClient(first, true); } else { activeClient = null; renderClientTabs(); }
+  } else renderClientTabs();
+  renderMe(); renderTargets(); renderAccounts(); renderSetup(); renderGroups(); renderAll();
+}
 
 // ================= navigation =================
 function show(view) {
@@ -203,7 +219,7 @@ function orientation() {
 function loadVideo(file) {
   if (media.url) URL.revokeObjectURL(media.url);
   Object.assign(media, { file, url:URL.createObjectURL(file), videoId:null, w:0, h:0, duration:0, playable:true, rotation:0, postAs:'auto',
-    coverSource:'none', coverBlob:null, coverUrl:null, frameUrl:null, coverId:null, coverFrameMs:0 });
+    coverSource:'none', coverBlob:null, coverUrl:null, frameUrl:null, coverId:null, coverFrameMs:0, coverUi:null, status:'' });
   $$('#postAs button').forEach(b => b.classList.toggle('on', b.dataset.v === 'auto'));
   $('#coverPrev').classList.add('hidden'); $('#coverHint').classList.remove('hidden');
   drop.classList.add('hidden'); $('#playerWrap').classList.remove('hidden');
@@ -238,43 +254,46 @@ function layoutStage() {
 }
 window.addEventListener('resize', () => { layoutStage(); renderAll(); });
 
+function setStatus(m, html) { m.status = html; if (m === media) $('#uplStatus').innerHTML = html; }
 async function rotate(delta) {
-  if (!media.file) return;
-  media.rotation = (media.rotation + delta + 360) % 360;
+  const m = media;
+  if (!m.file) return;
+  m.rotation = (m.rotation + delta + 360) % 360;
   layoutStage(); renderAll();
-  if (media.coverSource === 'frame' && media.frameUrl) await captureFrame(media.coverFrameMs/1000, true);
+  if (m.coverSource === 'frame' && m.frameUrl) await captureFrame(m.coverFrameMs/1000, true);
   try {
-    await media.uploadPromise;
-    await api('/api/rotate', { videoId: media.videoId, rotation: media.rotation });
-    $('#uplStatus').textContent = media.rotation ? `Rotated ${media.rotation}° without re-encoding — only the file's orientation flag changed.` : 'Back to the original orientation.';
-  } catch (e) { toast('Could not rotate: ' + e.message, 'alert'); media.rotation = (media.rotation - delta + 360) % 360; layoutStage(); renderAll(); }
+    await m.uploadPromise;
+    await api('/api/rotate', { videoId: m.videoId, rotation: m.rotation });
+    setStatus(m, m.rotation ? `Rotated ${m.rotation}° without re-encoding — only the file's orientation flag changed.` : 'Back to the original orientation.');
+  } catch (e) { toast('Could not rotate: ' + e.message, 'alert'); m.rotation = (m.rotation - delta + 360) % 360; if (m === media) { layoutStage(); renderAll(); } }
 }
 $('#rotL').onclick = () => rotate(-90);
 $('#rotR').onclick = () => rotate(90);
 $$('#postAs button').forEach(b => b.onclick = () => { $$('#postAs button').forEach(x => x.classList.toggle('on', x === b)); media.postAs = b.dataset.v; renderAll(); });
 
 function startLocalUpload() {
-  const file = media.file;
-  media.uploading = true;
-  media.uploadPromise = new Promise((resolve, reject) => {
+  const m = media, file = m.file;
+  m.uploading = true;
+  m.uploadPromise = new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('PUT', `/api/media?kind=video&name=${encodeURIComponent(file.name)}`);
     xhr.setRequestHeader('Content-Type', guessMime(file));
-    xhr.upload.onprogress = e => { if (media.file === file) $('#uplStatus').textContent = `Preparing original file… ${Math.round(e.loaded/e.total*100)}%`; };
+    xhr.upload.onprogress = e => { if (m.file === file) setStatus(m, `Preparing original file… ${Math.round(e.loaded/e.total*100)}%`); };
     xhr.onload = () => {
-      if (media.file !== file) return resolve(null);
+      if (m.file !== file) return resolve(null);
       if (xhr.status === 401) { location.href = '/login'; return; }
-      if (xhr.status !== 200) { let m = 'Could not prepare the file — is the Hub still running?'; try { m = JSON.parse(xhr.responseText).error || m; } catch {} $('#uplStatus').textContent = m; return reject(new Error(m)); }
+      m.uploading = false;
+      if (xhr.status !== 200) { let msg = 'Could not prepare the file — is the Hub still running?'; try { msg = JSON.parse(xhr.responseText).error || msg; } catch {} setStatus(m, esc(msg)); return reject(new Error(msg)); }
       const j = JSON.parse(xhr.responseText);
-      if (j.size !== file.size) { $('#uplStatus').textContent = 'Size mismatch — please add the video again.'; return reject(new Error('Size mismatch')); }
-      media.videoId = j.id; media.uploading = false;
-      $('#uplStatus').innerHTML = `${icon('check','sm')} Ready · exact copy verified (${fmtSize(j.size)}, byte count matches)`;
+      if (j.size !== file.size) { setStatus(m, 'Size mismatch — please add the video again.'); return reject(new Error('Size mismatch')); }
+      m.videoId = j.id;
+      setStatus(m, `${icon('check','sm')} Ready · exact copy verified (${fmtSize(j.size)}, byte count matches)`);
       renderAll(); resolve(j.id);
     };
-    xhr.onerror = () => { $('#uplStatus').textContent = 'Could not reach the Hub — is it still running?'; reject(new Error('network')); };
+    xhr.onerror = () => { m.uploading = false; setStatus(m, 'Could not reach the Hub — is it still running?'); reject(new Error('network')); };
     xhr.send(file);
   });
-  media.uploadPromise.catch(() => {});
+  m.uploadPromise.catch(() => {});
 }
 
 // ================= cover =================
@@ -340,19 +359,28 @@ async function loadCover(file) {
   showCoverPreview(media.coverUrl, 'Custom cover image', `YouTube & Facebook use this image · TikTok & Instagram use ${ft}`);
 }
 function showCoverPreview(src, title, sub) {
+  media.coverUi = { src, title, sub };
   $('#coverPrev').classList.remove('hidden'); $('#coverHint').classList.add('hidden');
   $('#coverImg').classList.toggle('hidden', !src); if (src) $('#coverImg').src = src;
   $('#coverDesc').textContent = title; $('#coverSub').textContent = sub;
   renderAll();
 }
 $('#clearCover').onclick = () => {
-  Object.assign(media, { coverSource:'none', coverBlob:null, coverId:null, coverFrameMs:0, coverUrl:null, frameUrl:null });
+  Object.assign(media, { coverSource:'none', coverBlob:null, coverId:null, coverFrameMs:0, coverUrl:null, frameUrl:null, coverUi:null });
   $('#coverPrev').classList.add('hidden'); $('#coverHint').classList.remove('hidden'); renderAll();
 };
 
 // ================= caption, templates, emoji =================
 let lastText = $('#caption');
 document.addEventListener('focusin', e => { if (e.target.matches('#caption, #perPlatformBox textarea, #title')) lastText = e.target; });
+$('#pasteBtn').onclick = async () => {
+  if (!(lastText && lastText.isConnected)) lastText = $('#caption');
+  try {
+    const txt = await navigator.clipboard.readText();
+    if (!txt) return toast('Nothing copied yet', 'info');
+    insertText(txt); toast('Pasted');
+  } catch { $('#caption').focus(); alertBox('Your browser blocked pasting', 'Click in the caption and press ⌘V (Mac) or Ctrl+V (Windows). To use this button, allow clipboard access for localhost in your browser when it asks.'); }
+};
 function insertText(txt) {
   const t = lastText, s = t.selectionStart ?? t.value.length;
   t.value = t.value.slice(0, s) + txt + t.value.slice(t.selectionEnd ?? s);
@@ -559,8 +587,11 @@ function renderTagBox() {
   });
 }
 function renderGroups() {
-  $('#groups').innerHTML = '<span class="small muted">Saved sets:</span>' + library.hashtagGroups.map((g, i) => `<span class="group" data-i="${i}" title="${esc(g.tags.map(t => '#'+t).join(' '))}">${icon('plus','sm')}${esc(g.name)} <button data-del="${i}" title="Delete set">${icon('x','sm')}</button></span>`).join('') +
-    `<button class="btn small ghost" id="saveGroup">${icon('hash','sm')}Save current tags as a set</button>`;
+  const c = currentClient();
+  const mine = library.hashtagGroups.map((g, i) => [g, i]).filter(([g]) => !g.clientId || (c && g.clientId === c.id));
+  $('#groups').innerHTML = `<span class="small muted">${c ? esc(c.name) + "'s" : 'Saved'} sets:</span>` + (mine.length ? '' : '<span class="small muted">none yet</span>') +
+    mine.map(([g, i]) => `<span class="group" data-i="${i}" title="${esc(g.tags.map(t => '#'+t).join(' '))}${g.clientId ? '' : ' · shared with all brands'}">${icon('plus','sm')}${esc(g.name)}${g.clientId ? '' : ' <span class="muted">(all)</span>'} <button data-del="${i}" title="Delete set">${icon('x','sm')}</button></span>`).join('') +
+    `<button class="btn small ghost" id="saveGroup">${icon('hash','sm')}Save current tags as a set${c ? ' for ' + esc(c.name) : ''}</button>`;
   $$('#groups .group').forEach(g => g.onclick = async ev => {
     const del = ev.target.closest('[data-del]');
     if (del) { if (await confirmBox('Delete this hashtag set?', library.hashtagGroups[Number(del.dataset.del)].name, 'Delete', true)) { library.hashtagGroups.splice(Number(del.dataset.del), 1); saveLibrary(); } return; }
@@ -568,8 +599,9 @@ function renderGroups() {
   });
   $('#saveGroup').onclick = async () => {
     if (!tags.length) return toast('Add some hashtags first', 'info');
-    const name = await promptBox('Name this hashtag set', 'e.g. the client\'s name'); if (!name) return;
-    library.hashtagGroups.push({ name: name.trim(), tags: [...tags] }); saveLibrary(); toast('Hashtag set saved');
+    const c = currentClient();
+    const name = await promptBox(c ? `Name this hashtag set for ${c.name}` : 'Name this hashtag set', 'e.g. Weekly promo'); if (!name) return;
+    library.hashtagGroups.push({ name: name.trim(), tags: [...tags], clientId: c ? c.id : '' }); saveLibrary(); toast(c ? `Saved for ${c.name}` : 'Hashtag set saved');
   };
 }
 $$('.tagOn').forEach(c => c.onchange = () => { saveDraft(); renderAll(); });
@@ -603,25 +635,13 @@ function renderTagPlan() {
 const connected = (c, p) => c.connections[p] && c.connections[p].connected;
 function renderTargets() {
   const wrap = $('#targetsWrap');
-  if (!state.clients.length) { wrap.innerHTML = `<div class="empty"><div class="eic">${icon('link')}</div>No brands yet — add one in <a href="#" data-goto="accounts">Accounts</a>.</div>`; bindGoto(wrap); return; }
-  if (state.clients.length === 1) {
-    const c = state.clients[0];
-    wrap.innerHTML = `<div class="solo">${ORDER.map(p => {
-      const key = `${c.id}:${p}`, ok = connected(c, p);
-      if (!ok) selected.delete(key);
-      return `<button class="tile ${selected.has(key)?'on':''} ${ok?'':'off'}" data-key="${key}" data-ok="${ok?1:0}"><span class="badge b-${p}">${ICONS[p]}</span><span class="nm"><b>${PLATFORMS.find(x => x.id === p).label}</b><small>${ok ? esc(c.connections[p].name) : 'Not connected'}</small></span></button>`;
-    }).join('')}</div>`;
-  } else {
-    wrap.innerHTML = `<table class="targets"><tr><th>Brand</th>${ORDER.map(p => `<th>${PLATFORMS.find(x => x.id === p).label}</th>`).join('')}</tr>` +
-      state.clients.map(c => `<tr><td><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</td>${ORDER.map(p => {
-        const key = `${c.id}:${p}`, ok = connected(c, p);
-        if (!ok) selected.delete(key);
-        return `<td><button class="tog ${p} ${selected.has(key)?'on':''} ${ok?'':'off'}" data-key="${key}" data-ok="${ok?1:0}" title="${ok ? esc(c.connections[p].name) : 'Not connected — click to set up'}">${ICONS[p]}</button></td>`;
-      }).join('')}</tr>`).join('') + '</table>' +
-      `<div class="row" style="margin-top:4px;gap:6px"><button class="btn small ghost" id="selAll">Select all connected</button><button class="btn small ghost" id="selNone">Clear</button></div>`;
-    $('#selAll').onclick = () => { state.clients.forEach(c => ORDER.forEach(p => connected(c, p) && selected.add(`${c.id}:${p}`))); store.set('selected', [...selected]); renderTargets(); renderAll(); loadTikTokCreators(); };
-    $('#selNone').onclick = () => { selected.clear(); store.set('selected', []); renderTargets(); renderAll(); };
-  }
+  const c = currentClient();
+  if (!c) { wrap.innerHTML = `<div class="empty"><div class="eic">${icon('link')}</div>No brands yet — add one in <a href="#" data-goto="accounts">Accounts</a>.</div>`; bindGoto(wrap); return; }
+  wrap.innerHTML = `<p class="small muted" style="margin:0 0 10px">Posting to <b style="color:var(--text)">${esc(c.name)}</b>'s accounts only. Switch brands with the tabs at the top.</p><div class="solo">${ORDER.map(p => {
+    const key = `${c.id}:${p}`, ok = connected(c, p);
+    if (!ok) selected.delete(key);
+    return `<button class="tile ${selected.has(key)?'on':''} ${ok?'':'off'}" data-key="${key}" data-ok="${ok?1:0}"><span class="badge b-${p}">${ICONS[p]}</span><span class="nm"><b>${PLATFORMS.find(x => x.id === p).label}</b><small>${ok ? esc(c.connections[p].name) : 'Not connected'}</small></span></button>`;
+  }).join('')}</div>`;
   wrap.querySelectorAll('[data-key]').forEach(b => b.onclick = () => {
     if (b.dataset.ok !== '1') return show('accounts');
     const k = b.dataset.key; selected.has(k) ? selected.delete(k) : selected.add(k);
@@ -629,13 +649,51 @@ function renderTargets() {
     if (k.endsWith(':tiktok')) loadTikTokCreators();
   });
 }
-const selectedPlatforms = () => [...new Set([...selected].map(k => k.split(':')[1]))];
+
+// ================= brand tabs (one page per brand) =================
+function renderClientTabs() {
+  const box = $('#clientTabs'), c = currentClient();
+  box.innerHTML = state.clients.map(cl => `<button class="ctab ${cl.id === activeClient ? 'on' : ''}" data-cid="${cl.id}" style="--cc:${esc(cl.color)}"><span class="dot" style="background:${esc(cl.color)}"></span>${esc(cl.name)}${workspaces[cl.id] && workspaces[cl.id].file && cl.id !== activeClient ? '<span class="vdot" title="Has a video in progress"></span>' : ''}</button>`).join('') +
+    `<button class="ctab add" data-goto="accounts" title="Add or rename brands">${icon('plus','sm')}</button>`;
+  box.querySelectorAll('[data-cid]').forEach(b => b.onclick = () => switchClient(b.dataset.cid));
+  bindGoto(box);
+  $('#createTitle').textContent = c ? `Post for ${c.name}` : 'Create a post';
+  $('#createSub').textContent = c ? `Everything on this page goes only to ${c.name}'s accounts.` : 'Add a brand in Accounts to get started.';
+  document.documentElement.style.setProperty('--brand', c ? c.color : 'var(--accent)');
+}
+function resetTikTokChoices() {
+  $('#ttPrivacy').value = '';
+  ['#ttAllowComment','#ttAllowDuet','#ttAllowStitch','#ttDisclose','#ttBrandOrganic','#ttBrandContent','#ttAI'].forEach(id => { $(id).checked = false; });
+  $('#ttDiscBox').classList.add('hidden');
+  $('#igCollab').value = '';
+}
+function restoreMediaUI() {
+  const has = !!media.file;
+  drop.classList.toggle('hidden', has); $('#playerWrap').classList.toggle('hidden', !has);
+  $('#vidName').textContent = has ? media.file.name : '';
+  $$('#postAs button').forEach(b => b.classList.toggle('on', b.dataset.v === media.postAs));
+  $('#uplStatus').innerHTML = media.status || '';
+  if (has) { if (video.src !== media.url) video.src = media.url; layoutStage(); }
+  else { video.removeAttribute('src'); video.load(); $('#scrub').disabled = true; $('#useFrame').disabled = true; }
+  if (media.coverUi) showCoverPreview(media.coverUi.src, media.coverUi.title, media.coverUi.sub);
+  else { $('#coverPrev').classList.add('hidden'); $('#coverHint').classList.remove('hidden'); }
+}
+function switchClient(cid, force) {
+  if (cid === activeClient && !force) return;
+  if (activeClient && !force) { saveDraft(true); workspaces[activeClient] = media; }
+  video.pause();
+  activeClient = cid; store.set('activeClient', cid);
+  media = workspaces[cid] || (workspaces[cid] = newMedia());
+  restoreDraft(); restoreMediaUI(); resetTikTokChoices();
+  renderClientTabs(); renderTargets(); renderGroups(); renderAll(); loadTikTokCreators();
+}
+const selectedPlatforms = () => [...new Set(activeSel().map(k => k.split(':')[1]))];
 function bindGoto(root) { root.querySelectorAll('[data-goto]').forEach(a => a.onclick = e => { e.preventDefault(); show(a.dataset.goto); }); }
 
 // ================= preview =================
 const highlight = (text, cls = 'ht') => String(text).split(/(#[\p{L}\p{N}_]+)/u).map((part, i) => i % 2 ? `<span class="${cls}">${esc(part)}</span>` : esc(part)).join('').replace(/\n/g, '<br>');
 function accountName(pid) {
-  const c = state.clients.find(x => x.id === $('#pvClient').value) || state.clients[0];
+  const c = currentClient();
   if (!c) return { name:'yourbrand', initial:'Y' };
   const conn = c.connections[pid];
   const name = conn && conn.connected ? conn.name : c.name;
@@ -709,12 +767,6 @@ function renderPreview() {
   const plats = selectedPlatforms();
   $('#ptabs').innerHTML = PLATFORMS.map(p => `<button data-p="${p.id}" class="${p.id === previewPlatform ? 'on' : ''}" style="${plats.length && !plats.includes(p.id) ? 'opacity:.45' : ''}">${ICONS[p.id]}${p.short}</button>`).join('');
   $$('#ptabs button').forEach(b => b.onclick = () => { previewPlatform = b.dataset.p; renderPreview(); });
-  const cur = $('#pvClient').value;
-  const cids = [...new Set([...selected].filter(k => k.endsWith(':' + previewPlatform)).map(k => k.split(':')[0]))];
-  const list = cids.length ? state.clients.filter(c => cids.includes(c.id)) : state.clients;
-  $('#pvClient').innerHTML = list.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
-  $('#pvClient').classList.toggle('hidden', list.length < 2);
-  if (list.some(c => c.id === cur)) $('#pvClient').value = cur;
   $('#previewBox').innerHTML = '';
   const o = orientation(), pid = previewPlatform;
   let note;
@@ -725,12 +777,11 @@ function renderPreview() {
   else { phoneShell(pid); note = o === 'horizontal' ? 'Horizontal video shows letterboxed — vertical 9:16 fills the screen' : pid === 'tiktok' ? 'TikTok cuts the caption to two lines with “more”' : 'Reels show about one line before “… more”'; }
   $('#pvNote').textContent = note;
 }
-$('#pvClient').onchange = renderPreview;
 
 // ================= TikTok posting rules (creator info, privacy, interactions, disclosure) =================
 const ttInfo = {}; // clientId -> creator info (or {error})
 const PRIVACY_LABEL = { PUBLIC_TO_EVERYONE:'Everyone', MUTUAL_FOLLOW_FRIENDS:'Friends', FOLLOWER_OF_CREATOR:'Followers', SELF_ONLY:'Only me' };
-const ttClients = () => [...selected].filter(k => k.endsWith(':tiktok')).map(k => k.split(':')[0]);
+const ttClients = () => activeSel().filter(k => k.endsWith(':tiktok')).map(k => k.split(':')[0]);
 async function loadTikTokCreators() {
   const ids = ttClients();
   await Promise.all(ids.map(async id => {
@@ -802,7 +853,7 @@ function runChecks() {
   const o = orientation(), d = media.duration, size = media.file ? media.file.size : 0;
   if (!media.file) add('info', '', 'Add a video to see the checks.');
   else add(media.videoId ? 'ok' : 'info', '', media.videoId ? 'Original file ready — no compression' : 'Preparing your original file…');
-  if (media.file && !selected.size) add('warn', '', 'No accounts selected yet.');
+  if (media.file && !activeSel().length) add('warn', '', 'No accounts selected yet.');
   const plats = selectedPlatforms().length ? selectedPlatforms() : ORDER;
   for (const pid of plats) {
     const P = PLATFORMS.find(x => x.id === pid), cap = finalCaption(pid), pl = tagPlan(pid);
@@ -866,10 +917,11 @@ function updatePostState(errs) {
   const verb = when === 'later' ? 'Schedule' : 'Post';
   btn.querySelector('svg').outerHTML = icon(when === 'later' ? 'clock' : 'send');
   if (!media.file) { btn.disabled = true; hint.textContent = 'Add a video to get started.'; lbl.textContent = verb + ' now'; return; }
-  if (!selected.size) { btn.disabled = true; hint.textContent = 'Pick at least one account.'; lbl.textContent = verb; return; }
+  const n = activeSel().length, who = (currentClient() || {}).name || '';
+  if (!n) { btn.disabled = true; hint.textContent = 'Pick at least one account.'; lbl.textContent = verb; return; }
   btn.disabled = errs > 0;
-  hint.textContent = errs ? 'Fix the red items in Checks first.' : `${selected.size} post${selected.size>1?'s':''} ready${media.uploading ? ' · finishing file prep…' : ''}`;
-  lbl.textContent = `${verb} to ${selected.size} account${selected.size>1?'s':''}`;
+  hint.textContent = errs ? 'Fix the red items in Checks first.' : `${n} post${n>1?'s':''} ready for ${who}${media.uploading ? ' · finishing file prep…' : ''}`;
+  lbl.textContent = `${verb} to ${n} ${who} account${n>1?'s':''}`;
 }
 let renderQueued = false;
 function renderAll() {
@@ -910,7 +962,7 @@ function ding() {
 function notify(title, body) {
   ding();
   try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: '/logo.png' }); } catch {}
-  let n = 0; const iv = setInterval(() => { document.title = n++ % 2 ? 'OIM Social Hub' : '🔔 ' + title; if (n > 12 || document.hasFocus()) { clearInterval(iv); document.title = 'OIM Social Hub'; } }, 800);
+  let n = 0; const iv = setInterval(() => { document.title = n++ % 2 ? 'OIM SOCIAL HUB' : '🔔 ' + title; if (n > 12 || document.hasFocus()) { clearInterval(iv); document.title = 'OIM SOCIAL HUB'; } }, 800);
 }
 function collectOptions() {
   const yp = tagPlan('youtube');
@@ -938,7 +990,7 @@ $('#postBtn').onclick = async () => {
       videoId, videoMime: guessMime(media.file), duration: media.duration,
       coverId: media.coverBlob ? media.coverId : null, coverSource: media.coverSource === 'image' ? 'image' : 'frame', coverFrameMs: media.coverFrameMs,
       orientation: orientation(), caption: $('#caption').value, captions, title: ytTitle(),
-      targets: [...selected].map(k => { const [clientId, platform] = k.split(':'); return { clientId, platform }; }),
+      targets: activeSel().map(k => { const [clientId, platform] = k.split(':'); return { clientId, platform }; }),
       options: collectOptions(),
     };
     if (when === 'later') body.scheduleAt = new Date($('#schedAt').value).getTime();
@@ -1080,7 +1132,7 @@ function markActive() {
 }
 ['pointerdown','keydown','wheel','touchstart','input'].forEach(ev => document.addEventListener(ev, markActive, { passive:true, capture:true }));
 document.addEventListener('mousemove', () => { if (Date.now() - lastActive > 30e3) markActive(); }, { passive:true });
-const busy = () => media.uploading || ($('#progress').classList.contains('show') && /Posting…/.test($('#progTitle').textContent));
+const busy = () => media.uploading || Object.values(workspaces).some(m => m.uploading) || ($('#progress').classList.contains('show') && /Posting…/.test($('#progTitle').textContent));
 async function idleCheck() {
   const limit = (state.idleLockMin || 30) * 60e3;
   if (state.hosted || Date.now() - lastActive < limit) return;
@@ -1157,10 +1209,10 @@ function stepsDef() {
       <p>Your Hub lives at ${copyRow(state.baseUrl || location.origin)} Bookmark it. ${state.hosted ? '' : 'To start it again later, double-click <b>Start Social Hub</b> in the Hub folder.'}</p>` },
     { id:'google', title:'Connect YouTube (Google)', desc:'Create a free Google Cloud app and paste 2 keys', done: state.configured.youtube, body:`
       <ol>
-        <li>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud → New project</a>. Name it <b>OIM Social Hub</b> → Create.</li>
+        <li>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud → New project</a>. Name it <b>OIM SOCIAL HUB</b> → Create.</li>
         <li>Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a> → <b>Enable</b>.</li>
-        <li>Open <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth Platform</a> → <b>Get started</b>. App name: OIM Social Hub · your email · Audience: <b>External</b>.</li>
-        <li>Under <b>Audience</b>, click <b>Publish app</b> (otherwise Google signs you out every 7 days). When connecting you'll see “Google hasn't verified this app” — click <b>Advanced → Go to OIM Social Hub</b>.</li>
+        <li>Open <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth Platform</a> → <b>Get started</b>. App name: OIM SOCIAL HUB · your email · Audience: <b>External</b>.</li>
+        <li>Under <b>Audience</b>, click <b>Publish app</b> (otherwise Google signs you out every 7 days). When connecting you'll see “Google hasn't verified this app” — click <b>Advanced → Go to OIM SOCIAL HUB</b>.</li>
         <li>Under <b>Clients</b> → <b>Create client</b> → <b>Web application</b>. Under <b>Authorized redirect URIs</b>, click <b>Add URI</b> and paste:${copyRow(R)}</li>
         <li>Paste the <b>Client ID</b> and <b>Client secret</b> below.</li>
       </ol>
@@ -1168,7 +1220,7 @@ function stepsDef() {
       <button class="btn primary" data-save="google" style="margin-top:12px">Save YouTube keys</button>` },
     { id:'tiktok', title:'Connect TikTok', desc:'Create a free TikTok developer app and paste 2 keys', done: state.configured.tiktok, body:`
       <ol>
-        <li>Open <a href="https://developers.tiktok.com/apps" target="_blank" rel="noopener">TikTok for Developers → Manage apps</a> → <b>Connect an app</b>. Name: OIM Social Hub.</li>
+        <li>Open <a href="https://developers.tiktok.com/apps" target="_blank" rel="noopener">TikTok for Developers → Manage apps</a> → <b>Connect an app</b>. Name: OIM SOCIAL HUB.</li>
         <li>Fill in the icon, category and description. TikTok also asks for <b>Terms</b> and <b>Privacy Policy</b> links (pages on ocean-in-motion.com).</li>
         <li><b>Add products</b> → <b>Login Kit</b> and <b>Content Posting API</b>. Turn on <b>Direct Post</b>.</li>
         <li>In <b>Login Kit</b>, pick the <b>Desktop</b> platform and add this <b>Redirect URI</b>:${copyRow(R)}</li>
@@ -1180,7 +1232,7 @@ function stepsDef() {
       <p class="muted small">Until TikTok approves the app, posts arrive as “Only me” — submit it for review once everything works.</p>` },
     { id:'meta', title:'Connect Facebook + Instagram (Meta)', desc:'One Meta app covers both — paste 2 keys', done: state.configured.meta, body:`
       <ol>
-        <li>Open <a href="https://developers.facebook.com/apps/creation/" target="_blank" rel="noopener">Meta for Developers → Create app</a>. Name: OIM Social Hub. Pick <b>Manage everything on your Page</b> and <b>Manage messaging &amp; content on Instagram</b> (or app type <b>Business</b>).</li>
+        <li>Open <a href="https://developers.facebook.com/apps/creation/" target="_blank" rel="noopener">Meta for Developers → Create app</a>. Name: OIM SOCIAL HUB. Pick <b>Manage everything on your Page</b> and <b>Manage messaging &amp; content on Instagram</b> (or app type <b>Business</b>).</li>
         <li>Leave the app in <b>Development</b> mode. Facebook automatically allows the Hub's address in Development mode, so there's no redirect link to paste. (If a settings page ever asks for one, use: <code>${esc(R)}</code>)</li>
         <li><b>App roles → Testers</b>: add each client's Facebook login (skip any Page you already manage from your own Facebook). They accept at <a href="https://developers.facebook.com/requests" target="_blank" rel="noopener">developers.facebook.com/requests</a>.</li>
         <li>Each Instagram must be a <b>Business or Creator</b> account linked to its Facebook Page.</li>
@@ -1269,16 +1321,27 @@ function renderSetup() {
 }
 
 // ================= drafts =================
-function saveDraft() {
-  store.set('draft', { title: $('#title').value, caption: $('#caption').value, tagOn: $$('.tagOn').map(c => c.checked) });
-  store.set('tags', tags);
+const draftKey = () => 'draft.' + (activeClient || 'none');
+function saveDraft(quiet) {
+  const caps = {}; PLATFORMS.forEach(p => { const t = $(`#cap-${p.id}`); if (t) caps[p.id] = t.value; });
+  store.set(draftKey(), { title: $('#title').value, caption: $('#caption').value, tagOn: $$('.tagOn').map(c => c.checked), tags, perPlatform: $('#perPlatform').checked, caps });
+  if (quiet === true) return;
   $('#draftNote').textContent = 'Draft saved';
   clearTimeout(saveDraft.t); saveDraft.t = setTimeout(() => $('#draftNote').textContent = '', 1500);
 }
-(function restoreDraft() {
-  const d = store.get('draft', null);
-  if (d) { $('#title').value = d.title || ''; $('#caption').value = d.caption || ''; (d.tagOn || []).forEach((v, i) => { const c = $$('.tagOn')[i]; if (c) c.checked = v; }); }
-})();
+function restoreDraft() {
+  const d = store.get(draftKey(), null) || {};
+  $('#title').value = d.title || ''; $('#caption').value = d.caption || '';
+  $$('.tagOn').forEach((c, i) => { c.checked = d.tagOn ? d.tagOn[i] !== false : true; });
+  tags = Array.isArray(d.tags) ? d.tags : [];
+  const pp = $('#perPlatform'); pp.checked = !!d.perPlatform; pp.onchange({ target: pp });
+  PLATFORMS.forEach(p => { const t = $(`#cap-${p.id}`); if (t) t.value = (d.caps || {})[p.id] || ''; });
+}
+function migrateOldDraft(cid) { // drafts from before brand tabs go to the first brand, once
+  const old = store.get('draft', null); if (!old || store.get('draft.' + cid, null)) return;
+  store.set('draft.' + cid, { ...old, tags: store.get('tags', []) });
+  try { localStorage.removeItem('oim.draft'); localStorage.removeItem('oim.tags'); } catch {}
+}
 
 // ================= boot =================
 hydrateIcons();

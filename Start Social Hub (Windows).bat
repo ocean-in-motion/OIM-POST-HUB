@@ -1,5 +1,5 @@
 @echo off
-title OIM Social Hub
+title OIM SOCIAL HUB
 cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 (

@@ -9,7 +9,7 @@ if ! command -v node >/dev/null 2>&1; then
   exit 1
 fi
 if curl -s -o /dev/null --max-time 1 http://localhost:5757/healthz; then
-  echo "OIM Social Hub is already running — opening it."
+  echo "OIM SOCIAL HUB is already running — opening it."
   open http://localhost:5757
   exit 0
 fi

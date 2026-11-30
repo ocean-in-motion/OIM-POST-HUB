@@ -1,16 +1,17 @@
-<p align="center"><img src="public/logo.png" width="96" alt="OIM Social Hub logo"></p>
+<p align="center"><img src="public/logo.png" width="96" alt="OIM SOCIAL HUB logo"></p>
 <h1 align="center">OIM SOCIAL HUB</h1>
 <p align="center">Post one video to <b>YouTube, TikTok, Instagram and Facebook</b> for every client at once, in full original quality.</p>
 
-![OIM Social Hub — Create screen](docs/preview-create.png)
+![OIM SOCIAL HUB — Create screen](docs/preview-create.png)
 
 ## What it does
 
 - **Keeps your original quality.** Your file goes to every platform byte-for-byte. Nothing gets compressed, resized or re-encoded along the way, which is what makes videos look soft in Metricool.
+- **One page per client.** Each client has its own tab at the top of Create post, with its own video, caption, hashtags and accounts. A post only ever goes to the client whose tab you're on, so nothing gets mixed up. Each tab keeps its own draft, even after closing the Hub.
 - **Each client keeps their own logins**: YouTube, TikTok, and Facebook + Instagram.
 - **Rotation without quality loss.** Rotate a sideways video and the Hub only changes the file's orientation flag, so the video itself is untouched. You can also force **Vertical 9:16** or **Horizontal 16:9**.
 - **Covers:** pick any frame from the video or upload your own image.
-- **Hashtags that register.** It cleans up tags (removes spaces and symbols that break links) and follows each app's limits. Instagram allows 5, TikTok shows a 5 cap, and YouTube ignores *all* hashtags if there are more than 60. You can save hashtag sets for each client.
+- **Hashtags that register.** It cleans up tags (removes spaces and symbols that break links) and follows each app's limits. Instagram allows 5, TikTok shows a 5 cap, and YouTube ignores *all* hashtags if there are more than 60. Save hashtag sets for each client; each tab only shows that client's sets.
 - **Live previews** of how the post looks on TikTok, Instagram Reels, YouTube (Shorts or regular) and Facebook (Reel or feed post).
 - **Checks** that catch problems before you post: caption length, file size, video length, aspect ratio and hashtag limits.
 - **Unlock with your fingerprint** (Windows Hello or Touch ID), with a PIN as the backup. The Hub only answers your own computer, and your keys and account logins are **encrypted** on disk.
@@ -18,7 +19,10 @@
 - **Light and dark mode**, a sidebar layout, and a phone-friendly view.
 - **iPhone notifications, free.** Get a push notification for each post as it goes **fully live** (which brand, which app, the time, with a tap-through link), when something fails, and a summary when a batch finishes. It uses the free **ntfy** app, so there's no developer license or App Store build. The Hub waits for YouTube and Facebook to finish processing before it says "live."
 - **Full emoji picker:** every standard emoji, with search (try "car", "money", "hair"), categories, skin tones and a recently-used row.
+- **Paste button** that drops whatever you copied into the caption.
 - **Extras:** scheduling, caption templates, a different caption per platform, Instagram collaborators, TikTok privacy and AI-content labels, YouTube category, visibility and tags. Your draft autosaves, and you get a **ding** when posts finish.
+
+![One page per client](docs/preview-client-tabs.png)
 
 | Platform previews | Hashtag rules |
 |---|---|
@@ -42,7 +46,7 @@ Plan on about an hour. Most of it is filling in forms on Google, TikTok and Meta
 3. To check it worked, open Terminal (Mac) or Command Prompt (Windows), type `node -v` and press Enter. A version number means you're set.
 
 ## Step 2: Download the Hub
-**From GitHub:** click the green **Code** button, then **Download ZIP**, and unzip it somewhere you'll remember (like `Documents/OIM Social Hub`).
+**From GitHub:** click the green **Code** button, then **Download ZIP**, and unzip it somewhere you'll remember (like `Documents/OIM SOCIAL HUB`).
 *(Or, if you use git: `git clone https://github.com/YOUR-USERNAME/oim-social-hub.git`)*
 
 ## Step 3: Start it
@@ -69,17 +73,17 @@ After that, the Hub is always running in the background. Just open your **http:/
 **Forgot your PIN?** Double-click **`Reset PIN (Windows).bat`** (or the Mac version) in the Hub folder to choose a new one. Then set up your fingerprint again from your name → **Set up fingerprint**.
 
 ## Step 4: YouTube (Google Cloud)
-1. Go to **console.cloud.google.com → New project**, name it **OIM Social Hub**, and click Create.
+1. Go to **console.cloud.google.com → New project**, name it **OIM SOCIAL HUB**, and click Create.
 2. Search for **YouTube Data API v3** and click **Enable**.
 3. Open **Google Auth Platform** and click **Get started**. Fill in the app name and your email, and choose **External** for the audience.
 4. Under **Audience**, click **Publish app**. If you skip this, Google logs your clients out every 7 days.
 5. Under **Clients**, click **Create client**, choose **Web application**, and add `http://localhost:5757/auth/callback/` under **Authorized redirect URIs**.
 6. Copy the **Client ID** and **Client secret** into **Setup → step 3** and click Save.
 
-When you connect a channel, Google will say *"Google hasn't verified this app."* Click **Advanced → Go to OIM Social Hub**. That's expected for a private tool.
+When you connect a channel, Google will say *"Google hasn't verified this app."* Click **Advanced → Go to OIM SOCIAL HUB**. That's expected for a private tool.
 
 ## Step 5: TikTok
-1. Go to **developers.tiktok.com → Manage apps → Connect an app** and name it **OIM Social Hub**.
+1. Go to **developers.tiktok.com → Manage apps → Connect an app** and name it **OIM SOCIAL HUB**.
 2. Add the app icon, category, description, and your **Terms** and **Privacy Policy** links.
 3. Click **Add products** and add **Login Kit** and **Content Posting API**. In Content Posting API, turn on **Direct Post**.
 4. In Login Kit, choose the **Desktop** platform and add the redirect URI `http://localhost:5757/auth/callback/`.
@@ -87,7 +91,7 @@ When you connect a channel, Google will say *"Google hasn't verified this app."*
 6. Copy the **Client key** and **Client secret** into **Setup → step 4** and click Save.
 
 ## Step 6: Facebook + Instagram (Meta)
-1. Go to **developers.facebook.com → Create app**. Name it **OIM Social Hub** and choose the Page and Instagram content use cases (or the **Business** app type).
+1. Go to **developers.facebook.com → Create app**. Name it **OIM SOCIAL HUB** and choose the Page and Instagram content use cases (or the **Business** app type).
 2. Leave the app in **Development** mode. Facebook automatically allows the Hub's `localhost` address in Development mode, so there's no redirect link to add.
 3. Open **App roles → Roles → Add people → Testers** and add each client's Facebook login. Each client accepts the invite at **developers.facebook.com/requests**.
 4. Each client's Instagram must be a **Business or Creator** account that's **linked to their Facebook Page**.

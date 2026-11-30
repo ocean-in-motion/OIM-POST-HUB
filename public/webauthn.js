@@ -23,7 +23,7 @@ window.OIMPasskey = (function () {
     let cred;
     try {
       cred = await navigator.credentials.create({ publicKey: {
-        challenge: toBuf(o.challenge), rp: { id: o.rpId, name: 'OIM Social Hub' },
+        challenge: toBuf(o.challenge), rp: { id: o.rpId, name: 'OIM SOCIAL HUB' },
         user: { id: toBuf(o.userId), name: o.userName, displayName: o.userName },
         pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
         authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },

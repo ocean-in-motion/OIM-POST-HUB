@@ -1,4 +1,4 @@
-// OIM Social Hub — server
+// OIM SOCIAL HUB — server
 // Runs on your computer. Node 18+, no npm install needed. (Can also run online by setting PUBLIC_URL.)
 // Original video files are sent byte-for-byte to each platform — nothing is re-encoded.
 
@@ -103,7 +103,7 @@ function page(title, msg, ok = true) {
   <div style="font-weight:800;letter-spacing:1.6px;font-size:12px;color:#2a9aa7;margin-bottom:18px">OIM SOCIAL HUB</div>
   <div style="width:44px;height:44px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;font-size:22px;color:#fff;background:${ok ? '#3DBCCA' : '#d93636'}">${ok ? '✓' : '!'}</div>
   <h2 style="margin:6px 0">${title}</h2><p style="color:#6b7a88">${msg}</p>
-  <p><a style="color:#2a9aa7;font-weight:600" href="/">Back to OIM Social Hub</a></p></div>
+  <p><a style="color:#2a9aa7;font-weight:600" href="/">Back to OIM SOCIAL HUB</a></p></div>
   <script>try{window.opener&&window.opener.postMessage('oim-auth-done',location.origin);${ok ? 'setTimeout(function(){window.close()},1500)' : ''}}catch(e){}</script></body>`;
 }
 const uploadPath = id => id ? path.join(UPLOAD_DIR, path.basename(String(id))) : null;
@@ -344,7 +344,7 @@ async function handle(req, res) {
     // ---- everything below needs a signed-in user ----
     if (!user) {
       if (p.startsWith('/api/') || p.startsWith('/media/')) return send(res, 401, { error: 'Please sign in.' });
-      if (p.startsWith('/auth/callback')) return send(res, 401, page('Please sign in', 'Sign in to OIM Social Hub in this browser, then click Connect again.', false));
+      if (p.startsWith('/auth/callback')) return send(res, 401, page('Please sign in', 'Sign in to OIM SOCIAL HUB in this browser, then click Connect again.', false));
       res.writeHead(302, { Location: auth.hasUsers() ? '/login' : '/login?setup=1', ...SECURITY_HEADERS }); return res.end();
     }
     const admin = isAdmin(user);
@@ -498,7 +498,7 @@ async function handle(req, res) {
       const b = await readJson(req);
       const clean = arr => (Array.isArray(arr) ? arr : []).slice(0, 200);
       const lib = {
-        hashtagGroups: clean(b.hashtagGroups).map(g => ({ name: String(g.name || '').slice(0, 60), tags: (Array.isArray(g.tags) ? g.tags : []).slice(0, 60).map(t => String(t).slice(0, 100)) })),
+        hashtagGroups: clean(b.hashtagGroups).map(g => ({ name: String(g.name || '').slice(0, 60), tags: (Array.isArray(g.tags) ? g.tags : []).slice(0, 60).map(t => String(t).slice(0, 100)), clientId: String(g.clientId || '').slice(0, 64) })),
         templates: clean(b.templates).map(t => ({ name: String(t.name || '').slice(0, 60), text: String(t.text || '').slice(0, 5000) })),
       };
       store.saveLibrary(user.id, lib);
@@ -634,7 +634,7 @@ const server = http.createServer(handle);
 server.requestTimeout = 0; // allow very large uploads
 server.headersTimeout = 60000;
 server.listen(PORT, HOST, () => {
-  console.log('\n  OIM Social Hub is running');
+  console.log('\n  OIM SOCIAL HUB is running');
   console.log(`  Open:  ${BASE_URL}\n`);
   if (!HOSTED) console.log('  Leave this window open while you post (and for scheduled posts). Press Ctrl+C to stop.\n');
 });

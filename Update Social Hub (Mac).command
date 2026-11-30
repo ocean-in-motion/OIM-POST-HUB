@@ -1,9 +1,9 @@
 #!/bin/bash
-# Downloads the newest OIM Social Hub from GitHub and installs it here. Your PIN, keys, accounts and history (the data folder) are kept.
+# Downloads the newest OIM SOCIAL HUB from GitHub and installs it here. Your PIN, keys, accounts and history (the data folder) are kept.
 cd "$(dirname "$0")"
 xattr -dr com.apple.quarantine . 2>/dev/null
 HUB="$(pwd)"; TMP="$(mktemp -d)"
-echo; echo "  Downloading the latest OIM Social Hub…"
+echo; echo "  Downloading the latest OIM SOCIAL HUB…"
 if ! curl -fsSL -o "$TMP/hub.zip" https://github.com/ocean-in-motion/OIM-POST-HUB/archive/refs/heads/main.zip; then
   echo "  Couldn't download the update. Check your internet connection."; read -n 1 -s -r; exit 1
 fi

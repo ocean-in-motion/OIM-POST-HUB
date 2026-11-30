@@ -1,8 +1,8 @@
 @echo off
-title Update OIM Social Hub
+title Update OIM SOCIAL HUB
 cd /d "%~dp0"
 echo.
-echo   Downloading the latest OIM Social Hub...
+echo   Downloading the latest OIM SOCIAL HUB...
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$ErrorActionPreference='Stop'; $t=Join-Path $env:TEMP ('oimhub'+[guid]::NewGuid()); New-Item -ItemType Directory $t | Out-Null;" ^
   "Invoke-WebRequest 'https://github.com/ocean-in-motion/OIM-POST-HUB/archive/refs/heads/main.zip' -OutFile (Join-Path $t 'hub.zip');" ^
