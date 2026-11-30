@@ -929,23 +929,13 @@ function stepsDef() {
   return [
     { id:'run', title:'Your Hub is running', desc:'You\'re looking at it!', done:true, body:`
       <p>Your Hub lives at ${copyRow(state.baseUrl || location.origin)} Bookmark it. ${state.hosted ? '' : 'To start it again later, double-click <b>Start Social Hub</b> in the Hub folder.'}</p>` },
-    state.hosted ? { id:'relay', title:'Login address', desc:'Your Hub is online, so logins come straight back here', done:true, body:`<p>Use this address wherever the steps below say <b>Redirect URL</b>:</p>${copyRow(R)}` } :
-    { id:'relay', title:'Put the login page on your website', desc:'One small file so TikTok, Google & Meta can hand logins back to the Hub', done: state.relayChecked, body:`
-      <ol>
-        <li><a class="btn small" href="/download/relay">${icon('download','sm')}Download the login page</a> (it's called <code>index.html</code>).</li>
-        <li>On your website, make a folder named <b>oauth</b> and put the file inside it. On Netlify: add the folder to your site's files and redeploy.</li>
-        <li>Type the page's address below — for example <code>https://ocean-in-motion.com/oauth/</code> — then click <b>Save &amp; check</b>.</li>
-      </ol>
-      <label class="f">Your login page address (Redirect URL)</label>
-      <div class="row" style="flex-wrap:nowrap"><input type="text" id="setRedirect" value="${esc(R.startsWith('http://localhost') ? '' : R)}" placeholder="https://ocean-in-motion.com/oauth/"><button class="btn primary" id="checkRelay">Save &amp; check</button></div>
-      <div class="result" id="relayResult">${state.relayChecked ? `<span class="result ok">${icon('check','sm')} Found your login page</span>` : ''}</div>` },
     { id:'google', title:'Connect YouTube (Google)', desc:'Create a free Google Cloud app and paste 2 keys', done: state.configured.youtube, body:`
       <ol>
         <li>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud → New project</a>. Name it <b>OIM Social Hub</b> → Create.</li>
         <li>Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a> → <b>Enable</b>.</li>
         <li>Open <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth Platform</a> → <b>Get started</b>. App name: OIM Social Hub · your email · Audience: <b>External</b>.</li>
         <li>Under <b>Audience</b>, click <b>Publish app</b> (otherwise Google signs you out every 7 days). When connecting you'll see “Google hasn't verified this app” — click <b>Advanced → Go to OIM Social Hub</b>.</li>
-        <li>Under <b>Clients</b> → <b>Create client</b> → <b>Web application</b>. Add this under <b>Authorized redirect URIs</b>:${copyRow(R)}</li>
+        <li>Under <b>Clients</b> → <b>Create client</b> → <b>Web application</b>. Under <b>Authorized redirect URIs</b>, click <b>Add URI</b> and paste:${copyRow(R)}</li>
         <li>Paste the <b>Client ID</b> and <b>Client secret</b> below.</li>
       </ol>
       <div class="opts" style="margin-top:0"><div><label class="f">Client ID</label><input type="text" id="sGId" value="${esc(s.google.clientId || '')}"></div><div><label class="f">Client secret</label><input type="password" id="sGSec" value="${esc(s.google.clientSecret || '')}"></div></div>
@@ -953,9 +943,9 @@ function stepsDef() {
     { id:'tiktok', title:'Connect TikTok', desc:'Create a free TikTok developer app and paste 2 keys', done: state.configured.tiktok, body:`
       <ol>
         <li>Open <a href="https://developers.tiktok.com/apps" target="_blank" rel="noopener">TikTok for Developers → Manage apps</a> → <b>Connect an app</b>. Name: OIM Social Hub.</li>
-        <li>Fill in the icon, category, description, and your <b>Terms</b> and <b>Privacy Policy</b> links.</li>
+        <li>Fill in the icon, category and description. TikTok also asks for <b>Terms</b> and <b>Privacy Policy</b> links (pages on ocean-in-motion.com).</li>
         <li><b>Add products</b> → <b>Login Kit</b> and <b>Content Posting API</b>. Turn on <b>Direct Post</b>.</li>
-        <li>In Login Kit, add this <b>Redirect URI</b>:${copyRow(R)}</li>
+        <li>In <b>Login Kit</b>, pick the <b>Desktop</b> platform and add this <b>Redirect URI</b>:${copyRow(R)}</li>
         <li>Under <b>Scopes</b>, turn on <code>user.info.basic</code> and <code>video.publish</code>.</li>
         <li>Paste the <b>Client key</b> and <b>Client secret</b> below.</li>
       </ol>
@@ -965,7 +955,7 @@ function stepsDef() {
     { id:'meta', title:'Connect Facebook + Instagram (Meta)', desc:'One Meta app covers both — paste 2 keys', done: state.configured.meta, body:`
       <ol>
         <li>Open <a href="https://developers.facebook.com/apps/creation/" target="_blank" rel="noopener">Meta for Developers → Create app</a>. Name: OIM Social Hub. Pick <b>Manage everything on your Page</b> and <b>Manage messaging &amp; content on Instagram</b> (or app type <b>Business</b>).</li>
-        <li><b>Facebook Login for Business → Settings</b> → add to <b>Valid OAuth Redirect URIs</b>:${copyRow(R)}</li>
+        <li>Leave the app in <b>Development</b> mode. Facebook automatically allows the Hub's address in Development mode, so there's no redirect link to paste. (If a settings page ever asks for one, use: <code>${esc(R)}</code>)</li>
         <li><b>App roles → Testers</b>: add each client's Facebook login (skip any Page you already manage from your own Facebook). They accept at <a href="https://developers.facebook.com/requests" target="_blank" rel="noopener">developers.facebook.com/requests</a>.</li>
         <li>Each Instagram must be a <b>Business or Creator</b> account linked to its Facebook Page.</li>
         <li><b>App settings → Basic</b> → paste the <b>App ID</b> and <b>App secret</b> below.</li>

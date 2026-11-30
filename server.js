@@ -16,7 +16,6 @@ const notify = require('./lib/notify');
 const mp4rotate = require('./lib/mp4rotate');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const RELAY_FILE = path.join(__dirname, 'upload-to-your-website', 'oauth', 'index.html');
 const UPLOAD_DIR = path.join(store.DATA_DIR, 'uploads');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
@@ -45,7 +44,10 @@ const liveJobs = new Map();
 // Settings as the app should use them: when hosted, logins come straight back to this server.
 function settingsNow() {
   const s = store.getSettings();
-  if (HOSTED) { s.redirectUri = `${PUBLIC_URL}/auth/callback`; s.relayChecked = true; }
+  // Logins come straight back to the Hub: http://localhost:5757/auth/callback/ on your computer (allowed by
+  // Google, by Meta in development mode, and by TikTok's Desktop setting) — nothing to put on your website.
+  s.redirectUri = HOSTED ? `${PUBLIC_URL}/auth/callback/` : `http://localhost:${PORT}/auth/callback/`;
+  s.relayChecked = true;
   return s;
 }
 
@@ -233,25 +235,6 @@ setInterval(() => {
   }
 }, 20000);
 
-function checkUrl(url) {
-  return new Promise(resolve => {
-    try {
-      const u = new URL(url);
-      if (u.protocol !== 'https:') return resolve({ ok: false, reason: 'The address must start with https:// (TikTok requires it).' });
-      const req = https.get(u, { headers: { 'User-Agent': 'OIM-Social-Hub' } }, res => {
-        let body = ''; res.on('data', c => { if (body.length < 20000) body += c; });
-        res.on('end', () => {
-          if (res.statusCode >= 300 && res.statusCode < 400) return resolve({ ok: false, reason: `That address redirects to ${res.headers.location}. Use the final address (often with a trailing slash).` });
-          if (res.statusCode !== 200) return resolve({ ok: false, reason: `Your site answered ${res.statusCode}. Is the oauth folder uploaded?` });
-          resolve(body.includes('OIM Social Hub') ? { ok: true } : { ok: false, reason: 'A page loads there, but it isn\'t the OIM Social Hub login page.' });
-        });
-      });
-      req.on('error', e => resolve({ ok: false, reason: e.message }));
-      req.setTimeout(10000, () => { req.destroy(); resolve({ ok: false, reason: 'Timed out reaching your site.' }); });
-    } catch { resolve({ ok: false, reason: 'That doesn\'t look like a full web address.' }); }
-  });
-}
-
 // ---------- first admin: migrate data from the single-user version ----------
 function claimLegacyData(adminId) {
   let clients = store.getClients();
@@ -359,7 +342,7 @@ async function handle(req, res) {
     // ---- everything below needs a signed-in user ----
     if (!user) {
       if (p.startsWith('/api/') || p.startsWith('/media/')) return send(res, 401, { error: 'Please sign in.' });
-      if (p === '/auth/callback') return send(res, 401, page('Please sign in', 'Sign in to OIM Social Hub in this browser, then click Connect again.', false));
+      if (p.startsWith('/auth/callback')) return send(res, 401, page('Please sign in', 'Sign in to OIM Social Hub in this browser, then click Connect again.', false));
       res.writeHead(302, { Location: auth.hasUsers() ? '/login' : '/login?setup=1', ...SECURITY_HEADERS }); return res.end();
     }
     const admin = isAdmin(user);
@@ -452,7 +435,6 @@ async function handle(req, res) {
       const b = await readJson(req);
       const s = store.getSettings();
       const keep = (oldV, newV) => (newV === undefined || (typeof newV === 'string' && newV.includes('•••••')) ? oldV : String(newV).trim());
-      if (!HOSTED && b.redirectUri !== undefined && String(b.redirectUri).trim() !== s.redirectUri) { s.redirectUri = String(b.redirectUri).trim() || s.redirectUri; s.relayChecked = false; }
       if (b.graphVersion && /^v\d+\.\d+$/.test(b.graphVersion.trim())) s.graphVersion = b.graphVersion.trim();
       for (const [group, fields] of Object.entries({ google: ['clientId', 'clientSecret'], tiktok: ['clientKey', 'clientSecret'], meta: ['appId', 'appSecret'] })) {
         if (!b[group]) continue;
@@ -460,14 +442,6 @@ async function handle(req, res) {
       }
       store.saveSettings(s);
       return send(res, 200, { ok: true });
-    }
-    if (p === '/api/check-relay' && req.method === 'POST') {
-      if (!admin) return forbid();
-      if (HOSTED) return send(res, 200, { ok: true });
-      const s = store.getSettings();
-      const r = await checkUrl(s.redirectUri);
-      s.relayChecked = r.ok; store.saveSettings(s);
-      return send(res, 200, r);
     }
     // ---- phone notifications ----
     if (p === '/api/notify' && req.method === 'GET') {
@@ -493,11 +467,6 @@ async function handle(req, res) {
       if (r.ok) { const s = store.getSettings(); s.notify = { ...notify.config(s), tested: true, enabled: true }; store.saveSettings(s); }
       return send(res, 200, r);
     }
-    if (p === '/download/relay' && req.method === 'GET') {
-      if (!admin) return forbid();
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Disposition': 'attachment; filename="index.html"', ...SECURITY_HEADERS });
-      return fs.createReadStream(RELAY_FILE).pipe(res);
-    }
 
 
     // ---- library ----
@@ -520,24 +489,25 @@ async function handle(req, res) {
       const clientId = url.searchParams.get('client');
       if (!ownsClient(user, clientId)) return send(res, 400, page('Unknown account', 'Pick one of your brands first.', false));
       const state = crypto.randomBytes(16).toString('hex');
-      oauthStates.set(state, { clientId, userId: user.id, platform, created: Date.now() });
-      try { res.writeHead(302, { Location: platforms.authUrl(platform, settingsNow(), state) }); return res.end(); }
+      const codeVerifier = crypto.randomBytes(48).toString('base64url');
+      const codeChallenge = crypto.createHash('sha256').update(codeVerifier).digest('hex'); // TikTok desktop PKCE uses hex
+      oauthStates.set(state, { clientId, userId: user.id, platform, created: Date.now(), codeVerifier });
+      try { res.writeHead(302, { Location: platforms.authUrl(platform, settingsNow(), state, platform === 'tiktok' && !HOSTED ? { codeChallenge } : {}) }); return res.end(); }
       catch (e) { return send(res, 400, page('Setup needed', escapeHtml(e.message), false)); }
     }
-    if (p === '/auth/callback' && req.method === 'GET') {
+    if ((p === '/auth/callback' || p === '/auth/callback/') && req.method === 'GET') {
       const state = url.searchParams.get('state');
       const entry = oauthStates.get(state);
       if (!entry || Date.now() - entry.created > 15 * 60 * 1000 || entry.userId !== user.id) return send(res, 400, page('Login expired', 'That login link expired or was already used. Click Connect again.', false));
       oauthStates.delete(state);
       const err = url.searchParams.get('error_description') || url.searchParams.get('error');
       if (err) return send(res, 400, page('Login cancelled', escapeHtml(err), false));
-      const result = await platforms.exchangeCode(entry.platform, settingsNow(), url.searchParams.get('code'));
+      const result = await platforms.exchangeCode(entry.platform, settingsNow(), url.searchParams.get('code'), entry.platform === 'tiktok' && !HOSTED ? { codeVerifier: entry.codeVerifier } : {});
       // members: one Facebook Page (and its Instagram) only
       const t = store.getTokens();
       t[entry.clientId] = t[entry.clientId] || {};
       t[entry.clientId][entry.platform] = result;
       store.saveTokens(t);
-      const s = store.getSettings(); if (!s.relayChecked && !HOSTED && s.redirectUri.startsWith('https')) { s.relayChecked = true; store.saveSettings(s); }
       const label = { youtube: 'YouTube', tiktok: 'TikTok', meta: 'Facebook + Instagram' }[entry.platform];
       return send(res, 200, page(`${label} connected`, 'You can close this tab.'));
     }

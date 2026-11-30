@@ -59,50 +59,38 @@ Your browser opens to **http://localhost:5757**. Bookmark it.
 
 **Forgot your PIN?** Double-click **`Reset PIN (Windows).bat`** (or the Mac version) in the Hub folder to choose a new one. Then set up your fingerprint again from your name → **Set up fingerprint**.
 
-## Step 4: Put the login page on your website
-Google, TikTok and Meta need a secure **https** web address to send logins back to. This small page passes them to the Hub on your computer. It contains no passwords or keys.
-
-1. In the Hub, go to **Setup → step 2** and click **Download the login page**. You can also find it in this folder at `upload-to-your-website/oauth/index.html`.
-2. On your website, create a folder called **`oauth`** and put the file inside.
-   - **Netlify:** add the `oauth` folder to your site's files and redeploy.
-   - **GitHub Pages:** add the `oauth` folder to the repo and push.
-3. Make sure `https://ocean-in-motion.com/oauth/` opens a page that says "Finishing login…".
-4. In the Hub, type that address in step 2 and click **Save & check**. A green check means it's working.
-
-> That address is your **Redirect URL**. You'll paste it into Google, TikTok and Meta in the next steps, and it must match exactly, trailing `/` included.
-
-## Step 5: YouTube (Google Cloud)
+## Step 4: YouTube (Google Cloud)
 1. Go to **console.cloud.google.com → New project**, name it **OIM Social Hub**, and click Create.
 2. Search for **YouTube Data API v3** and click **Enable**.
 3. Open **Google Auth Platform** and click **Get started**. Fill in the app name and your email, and choose **External** for the audience.
 4. Under **Audience**, click **Publish app**. If you skip this, Google logs your clients out every 7 days.
-5. Under **Clients**, click **Create client**, choose **Web application**, and add your Redirect URL under **Authorized redirect URIs**.
+5. Under **Clients**, click **Create client**, choose **Web application**, and add `http://localhost:5757/auth/callback/` under **Authorized redirect URIs**.
 6. Copy the **Client ID** and **Client secret** into **Setup → step 3** and click Save.
 
 When you connect a channel, Google will say *"Google hasn't verified this app."* Click **Advanced → Go to OIM Social Hub**. That's expected for a private tool.
 
-## Step 6: TikTok
+## Step 5: TikTok
 1. Go to **developers.tiktok.com → Manage apps → Connect an app** and name it **OIM Social Hub**.
 2. Add the app icon, category, description, and your **Terms** and **Privacy Policy** links.
 3. Click **Add products** and add **Login Kit** and **Content Posting API**. In Content Posting API, turn on **Direct Post**.
-4. In Login Kit, add your Redirect URL.
+4. In Login Kit, choose the **Desktop** platform and add the redirect URI `http://localhost:5757/auth/callback/`.
 5. Under Scopes, check that **user.info.basic** and **video.publish** are on.
 6. Copy the **Client key** and **Client secret** into **Setup → step 4** and click Save.
 
-## Step 7: Facebook + Instagram (Meta)
+## Step 6: Facebook + Instagram (Meta)
 1. Go to **developers.facebook.com → Create app**. Name it **OIM Social Hub** and choose the Page and Instagram content use cases (or the **Business** app type).
-2. Open **Facebook Login for Business → Settings** and add your Redirect URL under **Valid OAuth Redirect URIs**.
+2. Leave the app in **Development** mode. Facebook automatically allows the Hub's `localhost` address in Development mode, so there's no redirect link to add.
 3. Open **App roles → Roles → Add people → Testers** and add each client's Facebook login. Each client accepts the invite at **developers.facebook.com/requests**.
 4. Each client's Instagram must be a **Business or Creator** account that's **linked to their Facebook Page**.
 5. Copy the **App ID** and **App secret** (from **App settings → Basic**) into **Setup → step 5** and click Save.
 
-## Step 8: Connect your clients
+## Step 7: Connect your clients
 1. Open the **Accounts** tab. Click each client's name to rename it, and click the color dot to pick a color.
 2. Click **Connect** for each platform and sign in with **that client's** login.
    Tip: if your browser is signed into a different account, sign out on the login page or use a private window.
 3. If one Facebook login manages several Pages, choose the right Page from the dropdown.
 
-## Step 9: iPhone notifications (optional, free)
+## Step 8: iPhone notifications (optional, free)
 1. On your iPhone, install the free **ntfy** app from the App Store and allow notifications.
 2. In the Hub, go to **Setup → Get notifications on your iPhone** and click **Create my topic**.
 3. In ntfy, tap **+** and type the topic name the Hub shows. It's private, like a password.
@@ -112,10 +100,10 @@ You'll get a notification for every post the Hub makes, whether you posted from 
 
 ![Notifications setup](docs/preview-notifications.png)
 
-## Step 10: Make posts public (submit the approvals)
+## Step 9: Make posts public (submit the approvals)
 - **YouTube:** submit the **YouTube API Services Audit and Quota Extension** form at support.google.com/youtube/contact/yt_api_form. Until it's approved, uploads are locked to **private**. You can also ask for more daily quota on the same form.
 - **TikTok:** in your TikTok app, click **Submit for review**. They want a short screen recording of the Hub posting a video. Until it's approved, posts arrive as **"Only me"**.
-- **Facebook & Instagram:** no review needed, as long as every client login is a **Tester** (step 7.3).
+- **Facebook & Instagram:** no review needed, as long as every client login is a **Tester** (step 6.3).
 
 ---
 
@@ -176,7 +164,7 @@ Scheduled posts go out **from your computer**, so the computer needs to be on an
 | Instagram shows "not linked" | In the IG app: Settings → Account type → **Business**, link it to the client's Facebook Page, then click **Reconnect** |
 | Video won't preview (iPhone HEVC .mov) | It still uploads in full quality. Type the cover time in seconds |
 | "Couldn't reach …" | Check your internet connection and try again |
-| Setup step 2 won't turn green | Open your Redirect URL in a browser. It should say "Finishing login…". Use the final address, including the trailing `/` |
+| A platform says the redirect URI doesn't match | Make sure you pasted exactly `http://localhost:5757/auth/callback/`, including the trailing `/`, and open the Hub at `localhost`, not `127.0.0.1` |
 
 ![Accounts](docs/preview-accounts.png)
 
