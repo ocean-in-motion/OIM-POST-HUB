@@ -8,6 +8,7 @@
 
 - **Keeps your original quality.** Your file goes to every platform byte-for-byte. Nothing gets compressed, resized or re-encoded along the way, which is what makes videos look soft in Metricool.
 - **One page per client.** Each client has its own tab at the top of Create post, with its own video, caption, hashtags and accounts. A post only ever goes to the client whose tab you're on, so nothing gets mixed up. Each tab keeps its own draft, even after closing the Hub.
+- **Turn apps off per client.** If a client doesn't use TikTok (or any app), switch it off under Accounts → "Apps this brand uses." It disappears from that client's page, and you can turn it back on anytime.
 - **Each client keeps their own logins**: YouTube, TikTok, and Facebook + Instagram.
 - **Rotation without quality loss.** Rotate a sideways video and the Hub only changes the file's orientation flag, so the video itself is untouched. You can also force **Vertical 9:16** or **Horizontal 16:9**.
 - **Covers:** pick any frame from the video or upload your own image.

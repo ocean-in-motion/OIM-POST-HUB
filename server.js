@@ -122,7 +122,7 @@ function publicState(user) {
     const meta = t.meta;
     const pg = meta && meta.pages && (meta.pages.find(p => p.id === meta.selectedPageId) || meta.pages[0]);
     return {
-      id: c.id, name: c.name, color: c.color,
+      id: c.id, name: c.name, color: c.color, off: Array.isArray(c.off) ? c.off : [],
       connections: {
         youtube: t.youtube ? { connected: true, name: t.youtube.channelTitle || 'YouTube channel' } : { connected: false },
         tiktok: t.tiktok ? { connected: true, name: t.tiktok.displayName || 'TikTok account' } : { connected: false },
@@ -402,6 +402,10 @@ async function handle(req, res) {
         const c = clients.find(c => c.id === b.id && c.ownerId === user.id);
         if (c) { if (b.name) c.name = String(b.name).slice(0, 60); if (/^#[0-9a-f]{6}$/i.test(b.color || '')) c.color = b.color; }
       }
+      if (b.action === 'platforms') { // which apps this brand doesn't use (hidden, logins kept)
+        const c = clients.find(c => c.id === b.id && c.ownerId === user.id);
+        if (c) c.off = (Array.isArray(b.off) ? b.off : []).filter(x => ['youtube', 'tiktok', 'instagram', 'facebook'].includes(x));
+      }
       if (b.action === 'delete') {
         if (!admin) return forbid();
         const i = clients.findIndex(c => c.id === b.id && c.ownerId === user.id);
@@ -579,6 +583,7 @@ async function handle(req, res) {
       if (!ownsUpload(user, b.videoId)) return send(res, 400, { error: 'Video not found — add the video again.' });
       if (b.coverId && !ownsUpload(user, b.coverId)) b.coverId = null;
       b.targets = (b.targets || []).filter(t => ownsClient(user, t.clientId) && PLATFORM_IDS.includes(t.platform));
+      { const cl = store.getClients(); b.targets = b.targets.filter(t => !((cl.find(c => c.id === t.clientId) || {}).off || []).includes(t.platform)); }
       const seen = new Set(); b.targets = b.targets.filter(t => { const k = t.clientId + t.platform; if (seen.has(k)) return false; seen.add(k); return true; });
       if (!b.targets.length) return send(res, 400, { error: 'Pick at least one account to post to.' });
       if (b.scheduleAt && Number(b.scheduleAt) > Date.now() + 30000) {

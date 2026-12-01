@@ -86,7 +86,8 @@ let media = newMedia();
 let activeClient = store.get('activeClient', null);
 const workspaces = {}; // brand id -> that brand's video/cover state
 const currentClient = () => state.clients.find(c => c.id === activeClient) || null;
-const activeSel = () => [...selected].filter(k => activeClient && k.startsWith(activeClient + ':'));
+const usesP = (c, p) => !(c && c.off || []).includes(p);
+const activeSel = () => [...selected].filter(k => { if (!activeClient || !k.startsWith(activeClient + ':')) return false; return usesP(currentClient(), k.split(':')[1]); });
 let tags = [];
 let previewPlatform = 'tiktok';
 let when = 'now';
@@ -637,11 +638,16 @@ function renderTargets() {
   const wrap = $('#targetsWrap');
   const c = currentClient();
   if (!c) { wrap.innerHTML = `<div class="empty"><div class="eic">${icon('link')}</div>No brands yet — add one in <a href="#" data-goto="accounts">Accounts</a>.</div>`; bindGoto(wrap); return; }
-  wrap.innerHTML = `<p class="small muted" style="margin:0 0 10px">Posting to <b style="color:var(--text)">${esc(c.name)}</b>'s accounts only. Switch brands with the tabs at the top.</p><div class="solo">${ORDER.map(p => {
+  const off = ORDER.filter(p => !usesP(c, p)), on = ORDER.filter(p => usesP(c, p));
+  wrap.innerHTML = `<p class="small muted" style="margin:0 0 10px">Posting to <b style="color:var(--text)">${esc(c.name)}</b>'s accounts only. Switch brands with the tabs at the top.</p>` +
+    (on.length ? '' : `<div class="empty">${esc(c.name)} has every app turned off. Turn some on in <a href="#" data-goto="accounts">Accounts</a>.</div>`) +
+    `<div class="solo">${on.map(p => {
     const key = `${c.id}:${p}`, ok = connected(c, p);
     if (!ok) selected.delete(key);
     return `<button class="tile ${selected.has(key)?'on':''} ${ok?'':'off'}" data-key="${key}" data-ok="${ok?1:0}"><span class="badge b-${p}">${ICONS[p]}</span><span class="nm"><b>${PLATFORMS.find(x => x.id === p).label}</b><small>${ok ? esc(c.connections[p].name) : 'Not connected'}</small></span></button>`;
-  }).join('')}</div>`;
+  }).join('')}</div>` +
+    (off.length ? `<p class="small muted" style="margin:10px 0 0">Not used by ${esc(c.name)}: ${off.map(p => PLATFORMS.find(x => x.id === p).label).join(', ')} · <a href="#" data-goto="accounts">change</a></p>` : '');
+  bindGoto(wrap);
   wrap.querySelectorAll('[data-key]').forEach(b => b.onclick = () => {
     if (b.dataset.ok !== '1') return show('accounts');
     const k = b.dataset.key; selected.has(k) ? selected.delete(k) : selected.add(k);
@@ -1156,7 +1162,7 @@ function renderAccounts() {
         <input type="text" value="${esc(cl.name)}" data-act="rename" title="Click to rename" style="background:none;border:1px solid transparent;font-weight:700;font-size:16px;padding:4px 6px">
         <button class="btn small ghost danger icon" data-act="delete" title="Remove brand">${icon('trash','sm')}</button>
       </div>
-      ${[['youtube','YouTube','youtube'],['tiktok','TikTok','tiktok'],['meta','Facebook + Instagram','meta']].map(([key,lab,auth]) => {
+      ${[['youtube','YouTube','youtube'],['tiktok','TikTok','tiktok'],['meta','Facebook + Instagram','meta']].filter(([key]) => key === 'meta' ? usesP(cl, 'facebook') || usesP(cl, 'instagram') : usesP(cl, key)).map(([key,lab,auth]) => {
         const conn = key === 'meta' ? cl.connections.facebook : cl.connections[key];
         const sub = key === 'meta' && conn.connected ? `FB: ${esc(conn.name)} · IG: ${cl.connections.instagram.connected ? '@' + esc(cl.connections.instagram.name) : '<span style="color:var(--warn)">not linked</span>'}` : (conn.connected ? esc(conn.name) : 'Not connected');
         const badge = key === 'meta' ? `<span class="badge b-facebook">${ICONS.facebook}</span><span class="badge b-instagram" style="margin-left:-14px;border:2px solid var(--panel)">${ICONS.instagram}</span>` : `<span class="badge b-${key}">${ICONS[key]}</span>`;
@@ -1164,6 +1170,7 @@ function renderAccounts() {
           ${conn.connected ? `<button class="btn small ghost" data-act="disconnect" data-p="${key}">Disconnect</button><button class="btn small" data-act="connect" data-p="${auth}">Reconnect</button>` : `<button class="btn small primary" data-act="connect" data-p="${auth}">Connect</button>`}
         </div>`;
       }).join('')}
+      <div class="uses"><span class="small muted">Apps this brand uses:</span>${ORDER.map(p => `<button class="usechip ${usesP(cl, p) ? 'on' : ''}" data-act="use" data-p="${p}" title="${usesP(cl, p) ? 'Click if ' + esc(cl.name) + ' doesn\'t use ' + PLATFORMS.find(x => x.id === p).label : 'Turn ' + PLATFORMS.find(x => x.id === p).label + ' back on'}"><span class="badge b-${p}">${ICONS[p]}</span>${PLATFORMS.find(x => x.id === p).label}${usesP(cl, p) ? icon('check','sm') : ''}</button>`).join('')}</div>
       ${cl.metaPages.length > 1 ? `<div style="margin-top:8px"><label class="f" style="font-size:12px">Facebook Page to post to</label><select data-act="page">${cl.metaPages.map(p => `<option value="${p.id}" ${p.id===cl.selectedPageId?'selected':''}>${esc(p.name)}${p.ig?` (IG @${esc(p.ig)})`:''}</option>`).join('')}</select></div>` : ''}
     </div>`).join('') : `<div class="card empty"><div class="eic">${icon('link')}</div>No brands yet. Click <b>Add client</b> to start.</div>`;
   $$('#acctList [data-act]').forEach(el => {
@@ -1175,6 +1182,12 @@ function renderAccounts() {
     if (act === 'disconnect') el.onclick = () => api('/api/disconnect', { clientId:id, platform: el.dataset.p }).then(after);
     if (act === 'page') el.onchange = () => api('/api/select-page', { clientId:id, pageId: el.value }).then(after);
     if (act === 'connect') el.onclick = () => connect(id, el.dataset.p);
+    if (act === 'use') el.onclick = () => {
+      const cl = state.clients.find(x => x.id === id), p = el.dataset.p;
+      const off = usesP(cl, p) ? [...(cl.off || []), p] : (cl.off || []).filter(x => x !== p);
+      if (off.length === ORDER.length) return toast('Keep at least one app on', 'info');
+      api('/api/clients', { action:'platforms', id, off }).then(s => { after(s); toast(off.includes(p) ? `${PLATFORMS.find(x => x.id === p).label} hidden for ${cl.name} — its login is kept` : `${PLATFORMS.find(x => x.id === p).label} is back on for ${cl.name}`); });
+    };
   });
 }
 let pollConnect;
