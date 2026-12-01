@@ -1025,7 +1025,6 @@ function renderStepSums() {
   set('options', needTT ? 'TikTok: choose who can view' : [yt, tt ? 'TikTok ready' : ''].filter(Boolean).join(' · ') || 'Defaults · optional', !needTT && (tt || !!yt));
   const op = $('#view-create .step[data-step="options"]'); if (op) op.classList.toggle('needs', needTT);
   $('#view-create').classList.toggle('novideo', !media.file);
-  $('#previewCard').classList.toggle('hidden', !media.file); $('#checksCard').classList.toggle('hidden', !media.file);
 }
 function drawScrubThumb() {
   const c = $('#scrubThumb'); if (!c) return;
