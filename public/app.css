@@ -410,3 +410,16 @@ label.check.off{opacity:.45;cursor:not-allowed}
 .usechip .badge svg{width:12px;height:12px}
 .usechip.on{opacity:1;color:var(--text);background:var(--panel);border-color:var(--accent)}
 .usechip i{color:var(--accent)}
+
+/* two covers: frame + image, picked per app */
+.covers{margin-top:12px;background:var(--panel2);border-radius:12px;padding:12px}
+.cthumbs{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px}
+.cthumb{display:flex;gap:10px;align-items:center}
+.cthumb img,.cthumb .noimg{height:84px;width:56px;border-radius:8px;background:#000;object-fit:cover;display:flex;align-items:center;justify-content:center;color:#8a99a6}
+.cthumb b{display:block;font-size:13px;margin-bottom:4px}
+.linkbtn{border:0;background:none;padding:0;color:var(--danger,#d64545);font:inherit;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.cpicks{display:flex;flex-direction:column;gap:6px}
+.cpick{display:flex;align-items:center;gap:10px}
+.cpick>span{width:78px;font-size:13px;font-weight:600}
+.seg.sm{padding:2px}.seg.sm button{padding:4px 10px;font-size:12px}
+.seg button:disabled{opacity:.35;cursor:not-allowed}

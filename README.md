@@ -11,7 +11,7 @@
 - **Turn apps off per client.** If a client doesn't use TikTok (or any app), switch it off under Accounts → "Apps this brand uses." It disappears from that client's page, and you can turn it back on anytime.
 - **Each client keeps their own logins**: YouTube, TikTok, and Facebook + Instagram.
 - **Rotation without quality loss.** Rotate a sideways video and the Hub only changes the file's orientation flag, so the video itself is untouched. You can also force **Vertical 9:16** or **Horizontal 16:9**.
-- **Covers:** pick any frame from the video or upload your own image.
+- **Covers:** pick a frame from the video, upload your own image, or both, and choose which one each app uses. For example: frame on TikTok and YouTube, image on Instagram and Facebook. TikTok only allows a frame.
 - **Hashtags that register.** It cleans up tags (removes spaces and symbols that break links) and follows each app's limits. Instagram allows 5, TikTok shows a 5 cap, and YouTube ignores *all* hashtags if there are more than 60. Save hashtag sets for each client; each tab only shows that client's sets.
 - **Live previews** of how the post looks on TikTok, Instagram Reels, YouTube (Shorts or regular) and Facebook (Reel or feed post).
 - **Checks** that catch problems before you post: caption length, file size, video length, aspect ratio and hashtag limits.
@@ -139,7 +139,7 @@ You'll get a notification for every post the Hub makes, whether you posted from 
 | YouTube | ✅ | ✅ (channel must be phone-verified) |
 | Facebook | ✅ | ✅ |
 | TikTok | ✅ | ❌ uses your chosen frame |
-| Instagram | ✅ | ⚠️ uses your chosen frame (you can swap the cover in the app afterward) |
+| Instagram | ✅ | ✅ (the Hub briefly parks the image on your Page as a hidden photo so Instagram can fetch it, then deletes it) |
 
 ### Hashtag rules the Hub follows
 | | Limit | What happens |

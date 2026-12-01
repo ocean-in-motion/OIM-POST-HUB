@@ -88,12 +88,13 @@
                 </div>
               </div>
               <div id="cover-image" class="hidden">
-                <div class="drop" id="coverDrop" style="padding:22px"><b style="font-size:14px">Drop a cover image</b><span class="muted small">JPG or PNG · used on YouTube &amp; Facebook</span><input type="file" id="coverInput" accept="image/*" hidden></div>
-                <p class="muted small" style="margin:10px 0 0">TikTok &amp; Instagram only accept a frame from the video, so they'll use the frame picked in the other tab.</p>
+                <div class="drop" id="coverDrop" style="padding:22px"><b style="font-size:14px">Drop a cover image</b><span class="muted small">JPG or PNG · you choose which apps use it</span><input type="file" id="coverInput" accept="image/*" hidden></div>
+                <p class="muted small" style="margin:10px 0 0">You can have a frame <b>and</b> an image. Pick which one each app uses below. TikTok only allows a frame.</p>
               </div>
-              <div class="coverprev hidden" id="coverPrev">
-                <img id="coverImg" alt="Cover preview">
-                <div><div id="coverDesc" style="font-weight:600"></div><div class="muted small" id="coverSub"></div><button class="btn small ghost danger" id="clearCover" style="margin-top:6px;padding-left:0"><i data-i="x" class="sm"></i>Remove cover</button></div>
+              <div class="covers hidden" id="coverPrev">
+                <div id="coverThumbs" class="cthumbs"></div>
+                <div id="coverPicks" class="cpicks"></div>
+                <button class="btn small ghost danger" id="clearCover" style="padding-left:0;margin-top:4px"><i data-i="x" class="sm"></i>Remove all covers</button>
               </div>
               <p class="muted small" id="coverHint" style="margin:12px 0 0">No cover chosen — each app will use its default frame.</p>
             </div>

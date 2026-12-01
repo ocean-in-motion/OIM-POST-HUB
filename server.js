@@ -55,7 +55,7 @@ function settingsNow() {
 // ---------- cleanup: local copies older than 7 days, unless a scheduled post still needs them ----------
 function cleanupUploads() {
   try {
-    const keep = new Set(store.getQueue().flatMap(q => [q.payload.videoId, q.payload.coverId]).filter(Boolean));
+    const keep = new Set(store.getQueue().flatMap(q => [q.payload.videoId, q.payload.coverId, q.payload.coverFrameId, q.payload.coverImageId]).filter(Boolean));
     for (const f of fs.readdirSync(UPLOAD_DIR)) {
       if (keep.has(f.replace(/\.meta\.json$/, ''))) continue;
       const p = path.join(UPLOAD_DIR, f);
@@ -165,7 +165,12 @@ function persistHistory(job) {
 function startJob(ownerId, payload, { scheduledFor } = {}) {
   const videoPath = uploadPath(payload.videoId);
   if (!payload.videoId || !fs.existsSync(videoPath)) throw new Error('Video not found — add the video again.');
-  const coverPath = uploadPath(payload.coverId);
+  const exists = id => { const p = id && uploadPath(id); return p && fs.existsSync(p) ? p : null; };
+  let frame = exists(payload.coverFrameId), image = exists(payload.coverImageId), pick = payload.coverPick || {};
+  if (!frame && !image && payload.coverId) { // posts scheduled before frame + image covers existed
+    if (payload.coverSource === 'image') { image = exists(payload.coverId); pick = { youtube: 'image', facebook: 'image', instagram: 'frame' }; }
+    else frame = exists(payload.coverId);
+  }
   const clients = store.getClients();
   const job = {
     id: crypto.randomUUID(), ownerId, created: Date.now(), scheduledFor: scheduledFor || null,
@@ -181,9 +186,8 @@ function startJob(ownerId, payload, { scheduledFor } = {}) {
   persistHistory(job);
   runJob(job, {
     videoPath, videoMime: payload.videoMime || 'video/mp4', videoSize: fs.statSync(videoPath).size,
-    coverPath: coverPath && fs.existsSync(coverPath) ? coverPath : null,
+    covers: { frame, image }, coverPick: pick,
     coverFrameMs: Math.max(0, Math.round(Number(payload.coverFrameMs) || 0)),
-    coverSource: payload.coverSource || 'frame',
     caption: String(payload.caption || ''), captions: payload.captions || {}, title: String(payload.title || ''),
     options: payload.options || {}, orientation: payload.orientation || 'vertical', duration: Number(payload.duration) || 0,
   });
@@ -581,7 +585,7 @@ async function handle(req, res) {
     if (p === '/api/publish' && req.method === 'POST') {
       const b = await readJson(req);
       if (!ownsUpload(user, b.videoId)) return send(res, 400, { error: 'Video not found — add the video again.' });
-      if (b.coverId && !ownsUpload(user, b.coverId)) b.coverId = null;
+      for (const k of ['coverId', 'coverFrameId', 'coverImageId']) if (b[k] && !ownsUpload(user, b[k])) b[k] = null;
       b.targets = (b.targets || []).filter(t => ownsClient(user, t.clientId) && PLATFORM_IDS.includes(t.platform));
       { const cl = store.getClients(); b.targets = b.targets.filter(t => !((cl.find(c => c.id === t.clientId) || {}).off || []).includes(t.platform)); }
       const seen = new Set(); b.targets = b.targets.filter(t => { const k = t.clientId + t.platform; if (seen.has(k)) return false; seen.add(k); return true; });

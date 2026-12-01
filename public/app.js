@@ -79,8 +79,13 @@ const store = { get(k, d){ try { const v = localStorage.getItem('oim.'+k); retur
 let state = { clients:[], configured:{} };
 let library = { hashtagGroups:[], templates:[] };
 const selected = new Set(store.get('selected', []));
+// Two covers can exist at once: a frame from the video and an uploaded image. Each app uses the one picked for it.
+const noCover = () => ({ frameSet:false, frameBlob:null, frameId:null, frameUrl:null, coverFrameMs:0, imageBlob:null, imageId:null, coverUrl:null,
+  coverPick: { youtube:'frame', instagram:'image', facebook:'image' } });
+const coverPickFor = pid => pid === 'tiktok' ? 'frame' : (media.imageBlob && media.coverPick[pid] === 'image' ? 'image' : 'frame');
+const hasCover = () => media.frameSet || !!media.imageBlob;
 const newMedia = () => ({ file:null, url:null, videoId:null, uploading:false, uploadPromise:null, w:0, h:0, duration:0, playable:true,
-  rotation:0, postAs:'auto', coverSource:'none', coverBlob:null, coverUrl:null, frameUrl:null, coverId:null, coverFrameMs:0, coverUi:null, status:'' });
+  rotation:0, postAs:'auto', ...noCover(), status:'' });
 let media = newMedia();
 // Each brand is its own page: its own video, caption, hashtags and accounts. Nothing is shared between brands.
 let activeClient = store.get('activeClient', null);
@@ -220,7 +225,7 @@ function orientation() {
 function loadVideo(file) {
   if (media.url) URL.revokeObjectURL(media.url);
   Object.assign(media, { file, url:URL.createObjectURL(file), videoId:null, w:0, h:0, duration:0, playable:true, rotation:0, postAs:'auto',
-    coverSource:'none', coverBlob:null, coverUrl:null, frameUrl:null, coverId:null, coverFrameMs:0, coverUi:null, status:'' });
+    ...noCover(), status:'' });
   $$('#postAs button').forEach(b => b.classList.toggle('on', b.dataset.v === 'auto'));
   $('#coverPrev').classList.add('hidden'); $('#coverHint').classList.remove('hidden');
   drop.classList.add('hidden'); $('#playerWrap').classList.remove('hidden');
@@ -261,7 +266,7 @@ async function rotate(delta) {
   if (!m.file) return;
   m.rotation = (m.rotation + delta + 360) % 360;
   layoutStage(); renderAll();
-  if (m.coverSource === 'frame' && m.frameUrl) await captureFrame(m.coverFrameMs/1000, true);
+  if (m.frameUrl) await captureFrame(m.coverFrameMs/1000, true);
   try {
     await m.uploadPromise;
     await api('/api/rotate', { videoId: m.videoId, rotation: m.rotation });
@@ -307,9 +312,8 @@ $('#scrub').addEventListener('input', e => { video.pause(); video.currentTime = 
 $('#manualTime').addEventListener('change', e => {
   const t = Math.max(0, parseFloat(e.target.value) || 0);
   if (media.playable && media.duration) { video.currentTime = Math.min(t, media.duration); return; }
-  media.coverFrameMs = Math.round(t*1000);
-  if (media.coverSource !== 'image') media.coverSource = 'frame';
-  showCoverPreview(null, `Frame at ${fmtTime(t)}`, 'TikTok & Instagram use this frame. Upload an image for YouTube & Facebook.');
+  media.coverFrameMs = Math.round(t*1000); media.frameSet = true; media.frameBlob = null; media.frameId = null;
+  renderCover();
 });
 async function jpegUnder(drawFn, w, h, maxBytes = 2*1024*1024) {
   let scale = 1, q = 0.95, blob;
@@ -335,10 +339,8 @@ async function captureFrame(t, silent) {
   }, rw, rh);
   if (media.frameUrl) URL.revokeObjectURL(media.frameUrl);
   media.frameUrl = URL.createObjectURL(blob);
-  if (media.coverSource !== 'image') { media.coverSource = 'frame'; media.coverBlob = blob; media.coverId = null; }
-  showCoverPreview(media.coverSource === 'image' ? media.coverUrl : media.frameUrl,
-    media.coverSource === 'image' ? 'Custom cover image' : `Frame at ${fmtTime(video.currentTime)}`,
-    media.coverSource === 'image' ? `YouTube & Facebook use your image · TikTok & Instagram use the frame at ${fmtTime(video.currentTime)}` : 'Used as the cover on all four platforms.');
+  media.frameSet = true; media.frameBlob = blob; media.frameId = null;
+  renderCover();
   if (!silent) toast('Cover frame set');
 }
 $('#useFrame').onclick = () => captureFrame();
@@ -355,21 +357,31 @@ async function loadCover(file) {
     blob = await jpegUnder((ctx, W, H) => ctx.drawImage(img, 0, 0, W, H), img.width, img.height); // only when YouTube's 2 MB JPEG rule requires it
   }
   if (media.coverUrl) URL.revokeObjectURL(media.coverUrl);
-  media.coverSource = 'image'; media.coverBlob = blob; media.coverId = null; media.coverUrl = URL.createObjectURL(blob);
-  const ft = media.frameUrl ? `the frame at ${fmtTime(media.coverFrameMs/1000)}` : 'the first frame (pick one in the other tab)';
-  showCoverPreview(media.coverUrl, 'Custom cover image', `YouTube & Facebook use this image · TikTok & Instagram use ${ft}`);
+  media.imageBlob = blob; media.imageId = null; media.coverUrl = URL.createObjectURL(blob);
+  renderCover(); toast('Cover image added');
 }
-function showCoverPreview(src, title, sub) {
-  media.coverUi = { src, title, sub };
-  $('#coverPrev').classList.remove('hidden'); $('#coverHint').classList.add('hidden');
-  $('#coverImg').classList.toggle('hidden', !src); if (src) $('#coverImg').src = src;
-  $('#coverDesc').textContent = title; $('#coverSub').textContent = sub;
+const CP_APPS = [['youtube','YouTube'],['tiktok','TikTok'],['instagram','Instagram'],['facebook','Facebook']];
+function renderCover() {
+  const any = hasCover();
+  $('#coverPrev').classList.toggle('hidden', !any); $('#coverHint').classList.toggle('hidden', any);
+  if (!any) { renderAll(); return; }
+  const thumb = (kind, src, label) => `<div class="cthumb">${src ? `<img src="${src}" alt="">` : `<div class="noimg">${icon('film')}</div>`}<div><b>${label}</b><button class="linkbtn" data-rm="${kind}">${icon('x','sm')}Remove</button></div></div>`;
+  $('#coverThumbs').innerHTML = (media.frameSet ? thumb('frame', media.frameUrl, `Frame at ${fmtTime(media.coverFrameMs/1000)}`) : '') + (media.imageBlob ? thumb('image', media.coverUrl, 'Uploaded image') : '');
+  $$('#coverThumbs [data-rm]').forEach(b => b.onclick = () => {
+    if (b.dataset.rm === 'frame') Object.assign(media, { frameSet:false, frameBlob:null, frameId:null, frameUrl:null, coverFrameMs:0 });
+    else Object.assign(media, { imageBlob:null, imageId:null, coverUrl:null });
+    renderCover();
+  });
+  // which cover each app uses
+  $('#coverPicks').innerHTML = !media.imageBlob ? `<div class="muted small">This frame is the cover on every app.</div>` :
+    `<div class="muted small" style="margin-bottom:6px">Cover for each app:</div>` + CP_APPS.map(([pid, lab]) => {
+      const pick = coverPickFor(pid), lock = pid === 'tiktok';
+      return `<div class="cpick"><span>${lab}</span><div class="seg sm">${['frame','image'].map(k => `<button data-pid="${pid}" data-k="${k}" class="${pick === k ? 'on' : ''}" ${lock && k === 'image' ? 'disabled title="TikTok only allows a frame from the video"' : ''}>${k === 'frame' ? 'Frame' : 'Image'}</button>`).join('')}</div>${lock ? '<small class="muted">frame only</small>' : ''}</div>`;
+    }).join('') + (media.frameSet ? '' : `<div class="muted small" style="margin-top:6px">Apps set to "Frame" use their own default frame until you pick one in the Pick a frame tab.</div>`);
+  $$('#coverPicks [data-pid]').forEach(b => b.onclick = () => { if (b.disabled) return; media.coverPick[b.dataset.pid] = b.dataset.k; renderCover(); });
   renderAll();
 }
-$('#clearCover').onclick = () => {
-  Object.assign(media, { coverSource:'none', coverBlob:null, coverId:null, coverFrameMs:0, coverUrl:null, frameUrl:null, coverUi:null });
-  $('#coverPrev').classList.add('hidden'); $('#coverHint').classList.remove('hidden'); renderAll();
-};
+$('#clearCover').onclick = () => { Object.assign(media, noCover()); renderCover(); };
 
 // ================= caption, templates, emoji =================
 let lastText = $('#caption');
@@ -681,8 +693,7 @@ function restoreMediaUI() {
   $('#uplStatus').innerHTML = media.status || '';
   if (has) { if (video.src !== media.url) video.src = media.url; layoutStage(); }
   else { video.removeAttribute('src'); video.load(); $('#scrub').disabled = true; $('#useFrame').disabled = true; }
-  if (media.coverUi) showCoverPreview(media.coverUi.src, media.coverUi.title, media.coverUi.sub);
-  else { $('#coverPrev').classList.add('hidden'); $('#coverHint').classList.remove('hidden'); }
+  renderCover();
 }
 function switchClient(cid, force) {
   if (cid === activeClient && !force) return;
@@ -706,7 +717,7 @@ function accountName(pid) {
   return { name, initial: (name || 'C').replace(/^@/, '')[0].toUpperCase() };
 }
 function previewMediaEl(pid) {
-  const useImage = (pid === 'youtube' || pid === 'facebook') && media.coverSource === 'image' && media.coverUrl;
+  const useImage = coverPickFor(pid) === 'image' && media.coverUrl;
   if (useImage) return { el: Object.assign(document.createElement('img'), { src: media.coverUrl }), natural: true };
   if (media.frameUrl) return { el: Object.assign(document.createElement('img'), { src: media.frameUrl }), natural: true };
   if (media.url && media.playable) {
@@ -870,7 +881,7 @@ function runChecks() {
     if (pid === 'youtube') {
       if (ytTitle().length > 100) add('err', P.label, 'Title is over 100 characters.');
       add('info', P.label, isShort() ? 'Posts as a Short.' : 'Posts as a regular video.');
-      if (media.coverSource !== 'none') add('info', P.label, 'Custom thumbnail needs a phone-verified channel.');
+      if (coverPickFor('youtube') === 'image' || media.frameBlob) add('info', P.label, 'Custom thumbnail needs a phone-verified channel.');
     }
     if (pid === 'tiktok') {
       const tt = tiktokState();
@@ -881,14 +892,13 @@ function runChecks() {
       if (o === 'horizontal') add('warn', P.label, 'Horizontal video will be letterboxed — 9:16 fills the screen.');
       if (!tt.maxDuration && d > 600) add('warn', P.label, 'Over 10 minutes — some accounts can\'t post this length through the API.');
       if (d && d < 3) add('err', P.label, 'Under 3 seconds.');
-      if (media.coverSource === 'image') add('info', P.label, 'Uses your chosen frame as the cover (API rule).');
+      if (media.imageBlob) add('info', P.label, 'Uses a frame from the video as the cover (TikTok only allows that).');
     }
     if (pid === 'instagram') {
       if (size > 300*1048576) add('err', P.label, `File is ${fmtSize(size)} — Instagram's limit is 300 MB.`);
       if (d && (d < 3 || d > 900)) add('err', P.label, 'Reels must be 3 seconds to 15 minutes.');
       if (o === 'horizontal') add('warn', P.label, 'Horizontal Reels show small with black bars.');
       if ($('#igCollab').value.split(',').map(s => s.trim()).filter(Boolean).length > 3) add('err', P.label, 'Up to 3 collaborators only.');
-      if (media.coverSource === 'image') add('info', P.label, 'Uses your chosen frame as the cover (API rule) — you can swap it in the app.');
     }
     if (pid === 'facebook') add('info', P.label, o !== 'horizontal' && (!d || d <= 90) ? 'Posts as a Reel.' : 'Posts as a regular video.');
   }
@@ -987,14 +997,14 @@ $('#postBtn').onclick = async () => {
   try {
     const videoId = media.videoId || await media.uploadPromise;
     if (!videoId) throw new Error('The video is not ready yet.');
-    if (media.coverBlob && !media.coverId) {
-      const r = await fetch('/api/media?kind=cover&name=cover.jpg', { method:'PUT', headers:{'Content-Type':'image/jpeg'}, body: media.coverBlob });
-      media.coverId = (await r.json()).id;
-    }
+    const putCover = async blob => { const r = await fetch('/api/media?kind=cover&name=cover.jpg', { method:'PUT', headers:{'Content-Type':'image/jpeg'}, body: blob }); return (await r.json()).id; };
+    if (media.frameBlob && !media.frameId) media.frameId = await putCover(media.frameBlob);
+    if (media.imageBlob && !media.imageId) media.imageId = await putCover(media.imageBlob);
     const captions = {}; PLATFORMS.forEach(p => captions[p.id] = finalCaption(p.id));
     const body = {
       videoId, videoMime: guessMime(media.file), duration: media.duration,
-      coverId: media.coverBlob ? media.coverId : null, coverSource: media.coverSource === 'image' ? 'image' : 'frame', coverFrameMs: media.coverFrameMs,
+      coverFrameId: media.frameBlob ? media.frameId : null, coverImageId: media.imageBlob ? media.imageId : null, coverFrameMs: media.coverFrameMs,
+      coverPick: Object.fromEntries(CP_APPS.map(([pid]) => [pid, coverPickFor(pid)])), coverId: (media.imageBlob && media.imageId) || (media.frameBlob && media.frameId) || null,
       orientation: orientation(), caption: $('#caption').value, captions, title: ytTitle(),
       targets: activeSel().map(k => { const [clientId, platform] = k.split(':'); return { clientId, platform }; }),
       options: collectOptions(),
