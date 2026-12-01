@@ -643,7 +643,13 @@ async function handle(req, res) {
 const server = http.createServer(handle);
 server.requestTimeout = 0; // allow very large uploads
 server.headersTimeout = 60000;
+server.on('error', e => {
+  if (e.code === 'EADDRINUSE') { console.log(`\n  OIM SOCIAL HUB is already running — open http://localhost:${PORT}\n`); process.exit(0); }
+  throw e;
+});
 server.listen(PORT, HOST, () => {
+  // The update tools use this to restart a Hub that runs in the background.
+  try { fs.writeFileSync(path.join(store.DATA_DIR || path.join(__dirname, 'data'), 'hub.pid'), String(process.pid)); } catch {}
   console.log('\n  OIM SOCIAL HUB is running');
   console.log(`  Open:  ${BASE_URL}\n`);
   if (!HOSTED) console.log('  Leave this window open while you post (and for scheduled posts). Press Ctrl+C to stop.\n');
