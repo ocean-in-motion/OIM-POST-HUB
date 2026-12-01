@@ -57,7 +57,7 @@ function cleanupUploads() {
   try {
     const keep = new Set(store.getQueue().flatMap(q => [q.payload.videoId, q.payload.coverId, q.payload.coverFrameId, q.payload.coverImageId]).filter(Boolean));
     for (const f of fs.readdirSync(UPLOAD_DIR)) {
-      if (keep.has(f.replace(/\.meta\.json$/, ''))) continue;
+      if (keep.has(f.replace(/\.meta\.json$/, '').replace(/\.ig\.mp4(\.part\.mp4)?$/, ''))) continue;
       const p = path.join(UPLOAD_DIR, f);
       if (Date.now() - fs.statSync(p).mtimeMs > 7 * 864e5) fs.unlinkSync(p);
     }
@@ -141,6 +141,7 @@ function publicState(user) {
     clients,
     configured: { youtube: !!(s.google.clientId && s.google.clientSecret), tiktok: !!(s.tiktok.clientKey && s.tiktok.clientSecret), meta: !!(s.meta.appId && s.meta.appSecret) },
     hosted: HOSTED,
+    igConverter: (require('./lib/igcopy').findTool() || {}).kind || null,
     redirectUri: isAdmin(user) ? s.redirectUri : undefined,
     relayChecked: !!s.relayChecked,
     baseUrl: BASE_URL,

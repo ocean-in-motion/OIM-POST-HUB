@@ -133,6 +133,10 @@ You'll get a notification for every post the Hub makes, whether you posted from 
 7. **When:** choose **Post now**, or **Schedule** and pick a date and time.
 8. Click **Post**. You'll see progress for each account and hear a ding when it's done. Links to the live posts appear in the **Calendar**. Use its **List** view if you want a plain list.
 
+
+### Instagram's size limit
+Instagram's publishing API only accepts videos up to 1080×1920 (1920 px wide) and 25 Mbps. When your video is bigger (4K, for example), the Hub makes **one** copy just for Instagram at 1080p and about 23 Mbps, the most Instagram accepts. YouTube, TikTok and Facebook always get your untouched original. The copy uses ffmpeg if it's installed (best quality; on a Mac: `brew install ffmpeg`), otherwise the converter built into macOS.
+
 ### Cover rules (these come from each platform's API)
 | | Frame from video | Your own image |
 |---|---|---|
