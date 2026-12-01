@@ -896,6 +896,9 @@ function runChecks() {
     }
     if (pid === 'instagram') {
       if (size > 300*1048576) add('err', P.label, `File is ${fmtSize(size)} — Instagram's limit is 300 MB.`);
+      { const [vw, vh] = rotDims(), mbps = d ? size * 8 / d / 1e6 : 0;
+        if (Math.min(vw, vh) > 1920 || Math.max(vw, vh) > 3600) add('err', P.label, `Video is ${vw}×${vh} — Instagram's API only takes up to 1920 px wide (e.g. 1080×1920). Export a 1080×1920 copy for Instagram; Instagram shows Reels at 1080 wide anyway, so nothing visible is lost.`);
+        else if (mbps > 25) add('err', P.label, `Video bitrate is about ${Math.round(mbps)} Mbps — Instagram's API limit is 25 Mbps. Export at 20 Mbps or less for Instagram.`); }
       if (d && (d < 3 || d > 900)) add('err', P.label, 'Reels must be 3 seconds to 15 minutes.');
       if (o === 'horizontal') add('warn', P.label, 'Horizontal Reels show small with black bars.');
       if ($('#igCollab').value.split(',').map(s => s.trim()).filter(Boolean).length > 3) add('err', P.label, 'Up to 3 collaborators only.');
