@@ -687,13 +687,38 @@ function renderTargets() {
 // ================= brand tabs (one page per brand) =================
 function renderClientTabs() {
   const box = $('#clientTabs'), c = currentClient();
-  box.innerHTML = state.clients.map(cl => `<button class="ctab ${cl.id === activeClient ? 'on' : ''}" data-cid="${cl.id}" style="--cc:${esc(cl.color)}"><span class="dot" style="background:${esc(cl.color)}"></span>${esc(cl.name)}${workspaces[cl.id] && workspaces[cl.id].file && cl.id !== activeClient ? '<span class="vdot" title="Has a video in progress"></span>' : ''}</button>`).join('') +
+  box.innerHTML = state.clients.map(cl => `<button class="ctab ${cl.id === activeClient ? 'on' : ''}" data-cid="${cl.id}" draggable="true" title="Drag to reorder" style="--cc:${esc(cl.color)}"><span class="dot" style="background:${esc(cl.color)}"></span>${esc(cl.name)}${workspaces[cl.id] && workspaces[cl.id].file && cl.id !== activeClient ? '<span class="vdot" title="Has a video in progress"></span>' : ''}</button>`).join('') +
     `<button class="ctab add" data-goto="accounts" title="Add or rename brands">${icon('plus','sm')}</button>`;
-  box.querySelectorAll('[data-cid]').forEach(b => b.onclick = () => switchClient(b.dataset.cid));
+  box.querySelectorAll('[data-cid]').forEach(b => b.onclick = () => { if (!dragMoved) switchClient(b.dataset.cid); });
+  enableTabDrag(box);
   bindGoto(box);
   $('#createTitle').textContent = c ? `Post for ${c.name}` : 'Create a post';
   $('#createSub').textContent = c ? `Everything on this page goes only to ${c.name}'s accounts.` : 'Add a brand in Accounts to get started.';
   document.documentElement.style.setProperty('--brand', c ? c.color : 'var(--accent)');
+}
+// Drag a brand tab left or right to change the order (saved, and used on the Accounts page too).
+let dragMoved = false;
+function enableTabDrag(box) {
+  let dragEl = null;
+  box.querySelectorAll('[data-cid]').forEach(t => {
+    t.addEventListener('dragstart', e => { dragEl = t; dragMoved = false; t.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', t.dataset.cid); } catch {} });
+    t.addEventListener('dragend', async () => {
+      t.classList.remove('dragging'); dragEl = null;
+      const ids = [...box.querySelectorAll('[data-cid]')].map(x => x.dataset.cid);
+      if (ids.join() !== state.clients.map(c => c.id).join()) {
+        dragMoved = true; setTimeout(() => { dragMoved = false; }, 50);
+        state.clients.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+        try { await api('/api/clients', { action: 'reorder', ids }); } catch (e) { toast('Could not save the order: ' + e.message, 'alert'); }
+        renderAccounts();
+      }
+    });
+  });
+  box.ondragover = e => {
+    if (!dragEl) return; e.preventDefault();
+    const tabs = [...box.querySelectorAll('[data-cid]:not(.dragging)')];
+    const after = tabs.find(t => { const r = t.getBoundingClientRect(); return e.clientX < r.left + r.width / 2; });
+    after ? box.insertBefore(dragEl, after) : box.insertBefore(dragEl, box.querySelector('.ctab.add'));
+  };
 }
 function resetTikTokChoices() {
   $('#ttPrivacy').value = '';

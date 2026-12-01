@@ -407,6 +407,11 @@ async function handle(req, res) {
         const c = clients.find(c => c.id === b.id && c.ownerId === user.id);
         if (c) { if (b.name) c.name = String(b.name).slice(0, 60); if (/^#[0-9a-f]{6}$/i.test(b.color || '')) c.color = b.color; }
       }
+      if (b.action === 'reorder' && Array.isArray(b.ids)) { // tab order: drag tabs to rearrange
+        const rank = new Map(b.ids.map((id, i) => [String(id), i]));
+        const mine = clients.filter(c => c.ownerId === user.id).sort((x, y) => (rank.has(x.id) ? rank.get(x.id) : 1e9) - (rank.has(y.id) ? rank.get(y.id) : 1e9));
+        let k = 0; for (let i = 0; i < clients.length; i++) if (clients[i].ownerId === user.id) clients[i] = mine[k++];
+      }
       if (b.action === 'platforms') { // which apps this brand doesn't use (hidden, logins kept)
         const c = clients.find(c => c.id === b.id && c.ownerId === user.id);
         if (c) c.off = (Array.isArray(b.off) ? b.off : []).filter(x => ['youtube', 'tiktok', 'instagram', 'facebook'].includes(x));

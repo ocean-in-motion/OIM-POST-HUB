@@ -425,3 +425,6 @@ label.check.off{opacity:.45;cursor:not-allowed}
 .seg button:disabled{opacity:.35;cursor:not-allowed}
 #dlgOk.danger{background:var(--err);border-color:var(--err);color:#fff}
 #dlgOk.danger:hover{filter:brightness(.92);color:#fff;background:var(--err)}
+
+.ctab[draggable=true]{cursor:grab}
+.ctab.dragging{opacity:.45;cursor:grabbing}
