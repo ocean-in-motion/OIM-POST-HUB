@@ -428,3 +428,33 @@ label.check.off{opacity:.45;cursor:not-allowed}
 
 .ctab[draggable=true]{cursor:grab}
 .ctab.dragging{opacity:.45;cursor:grabbing}
+
+/* ---------- guided steps: one opens at a time, the rest show a one-line summary ---------- */
+.card.step{padding:0;overflow:hidden;transition:opacity .2s}
+.stephead{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;padding:16px 20px;cursor:pointer;border-radius:var(--r)}
+.stephead:hover{background:var(--panel2)}
+.stephead:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.stephead .n{width:24px;height:24px;border-radius:50%;background:var(--accentSoft);color:var(--accent2);display:grid;place-items:center;font-size:11.5px;font-weight:700;flex:none;transition:background .2s,color .2s}
+.stephead .stt{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:700;flex:none}
+.step.open .stephead .stt{color:var(--text)}
+.stephead .sum{flex:1;min-width:0;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.step.open .stephead .sum{visibility:hidden}
+.stephead .chev{flex:none;color:var(--muted);transition:transform .2s}
+.step.open .stephead .chev{transform:rotate(180deg)}
+.step .stepbody{display:none;padding:2px 20px 20px}
+.step.open .stepbody{display:block;animation:stepIn .18s ease-out}
+@keyframes stepIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.step.done .stephead .n{background:var(--ok);color:#fff}
+.step.needs .stephead .sum{color:var(--warn);font-weight:600}
+.step.needs .stephead .n{background:var(--warnSoft,rgba(245,166,35,.18));color:var(--warn)}
+#view-create.novideo .step:not([data-step=video]){opacity:.5}
+#view-create.novideo .step:not([data-step=video]):hover{opacity:.8}
+.stepnext{display:flex;justify-content:flex-end;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.stepnext .btn i{margin:0 -2px 0 4px}
+.scrubthumb{display:block;height:200px;max-width:100%;border-radius:10px;background:#000;margin:0 auto 12px}
+details.mini{background:none;border:0;padding:0;margin-top:12px}
+details.mini summary{font-size:12.5px;color:var(--muted);font-weight:600}
+.step #playerWrap .stage{max-height:420px}
+#checksMore{margin-top:10px;color:var(--muted);font-weight:600}
+#checksMore:empty{display:none}
+.postcard h3{margin-bottom:12px}

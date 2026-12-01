@@ -400,6 +400,7 @@ $('#clearAll').onclick = async () => {
   PLATFORMS.forEach(p => { const t = $(`#cap-${p.id}`); if (t) t.value = ''; });
   const pp = $('#perPlatform'); if (pp.checked) { pp.checked = false; pp.onchange({ target: pp }); }
   resetTikTokChoices(); restoreMediaUI(); tagInput.value = ''; renderTagBox(); saveDraft(true); renderClientTabs(); renderAll();
+  showStep('video', true);
   toast(`Cleared ${who}'s page`);
 };
 $('#pasteBtn').onclick = async () => {
@@ -744,6 +745,7 @@ function switchClient(cid, force) {
   media = workspaces[cid] || (workspaces[cid] = newMedia());
   restoreDraft(); restoreMediaUI(); resetTikTokChoices();
   renderClientTabs(); renderTargets(); renderGroups(); renderAll(); loadTikTokCreators();
+  showStep(defaultStep());
 }
 const selectedPlatforms = () => [...new Set(activeSel().map(k => k.split(':')[1]))];
 function bindGoto(root) { root.querySelectorAll('[data-goto]').forEach(a => a.onclick = e => { e.preventDefault(); show(a.dataset.goto); }); }
@@ -906,6 +908,8 @@ function renderTikTok() {
 $('#ttPrivacy').addEventListener('change', () => { if ($('#ttPrivacy').value === 'SELF_ONLY' && $('#ttBrandContent').checked) toast('Branded content can\'t be private', 'info'); });
 
 // ================= checks =================
+let checksAll = false;
+$('#checksMore').onclick = () => { checksAll = !checksAll; renderAll(); };
 function runChecks() {
   const items = [], add = (lvl, p, txt) => items.push({ lvl, p, txt });
   const o = orientation(), d = media.duration, size = media.file ? media.file.size : 0;
@@ -953,7 +957,12 @@ function runChecks() {
     else add('ok', '', `Scheduled for ${new Date(t).toLocaleString([], { weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}.`);
   }
   const ic = { ok:'check', warn:'bang', err:'x', info:'info' };
-  $('#checks').innerHTML = items.map(i => `<li><span class="ic ${i.lvl}">${icon(ic[i.lvl])}</span><span>${i.p ? `<span class="p">${i.p}</span>` : ''}${esc(i.txt)}</span></li>`).join('');
+  // Only problems show by default; the rest are one click away.
+  const li = i => `<li><span class="ic ${i.lvl}">${icon(ic[i.lvl])}</span><span>${i.p ? `<span class="p">${i.p}</span>` : ''}${esc(i.txt)}</span></li>`;
+  const important = items.filter(i => i.lvl === 'err' || i.lvl === 'warn'), rest = items.filter(i => !important.includes(i));
+  const shown = checksAll ? items : important;
+  $('#checks').innerHTML = shown.length ? shown.map(li).join('') : (items.length ? `<li><span class="ic ok">${icon('check')}</span><span>Nothing to fix.</span></li>` : '');
+  $('#checksMore').textContent = rest.length ? (checksAll ? 'Show only problems' : `Show all ${items.length} checks`) : '';
   const errs = items.filter(i => i.lvl === 'err').length, warns = items.filter(i => i.lvl === 'warn').length;
   $('#checkSum').innerHTML = errs ? `<span style="color:var(--err)">${errs} to fix</span>` : warns ? `<span style="color:var(--warn)">${warns} heads-up</span>` : '<span style="color:var(--ok)">All good</span>';
   return { errs };
@@ -985,12 +994,60 @@ function updatePostState(errs) {
   lbl.textContent = `${verb} to ${n} ${who} account${n>1?'s':''}`;
 }
 let renderQueued = false;
+// ================= guided steps =================
+// One step is open at a time; the others show a one-line summary. Click any step to open it.
+function showStep(key, scroll) {
+  $$('#view-create .step').forEach(st => { const on = st.dataset.step === key; st.classList.toggle('open', on); st.querySelector('.stephead').setAttribute('aria-expanded', on); });
+  if (key === 'video') requestAnimationFrame(layoutStage);
+  if (key === 'cover') requestAnimationFrame(drawScrubThumb);
+  if (scroll) { const el = $(`#view-create .step[data-step="${key}"]`); setTimeout(() => el && el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30); }
+  renderAll();
+}
+const defaultStep = () => !media.file ? 'video' : !activeSel().length ? 'accounts' : 'caption';
+$$('#view-create .stephead').forEach(h => h.onclick = () => {
+  const st = h.closest('.step');
+  if (st.classList.contains('open')) { st.classList.remove('open'); h.setAttribute('aria-expanded', false); }
+  else showStep(st.dataset.step);
+});
+$$('[data-next]').forEach(b => b.onclick = () => showStep(b.dataset.next, true));
+function renderStepSums() {
+  const set = (k, txt, done) => { const el = $(`[data-sum="${k}"]`); if (!el) return; el.textContent = txt; el.closest('.step').classList.toggle('done', !!done); };
+  const [vw, vh] = media.file && media.w ? rotDims() : [0, 0];
+  set('video', media.file ? [media.file.name, vw ? `${vw}×${vh}` : '', media.duration ? fmtTime(media.duration) : ''].filter(Boolean).join(' · ') : 'Add a video to start', !!media.file);
+  const sel = activeSel().map(k => (PLATFORMS.find(p => p.id === k.split(':')[1]) || {}).label).filter(Boolean);
+  set('accounts', sel.length ? sel.join(', ') : 'No apps picked yet', sel.length > 0);
+  const cap = (($('#title').value || $('#caption').value || '').trim().split('\n')[0] || '');
+  set('caption', cap ? `“${cap.slice(0, 60)}${cap.length > 60 ? '…' : ''}”` : 'Not written yet', !!cap);
+  set('hashtags', tags.length ? tags.slice(0, 4).map(t => '#' + t).join(' ') + (tags.length > 4 ? ` +${tags.length - 4}` : '') : 'None yet · optional', tags.length > 0);
+  set('cover', media.frameSet && media.imageBlob ? 'Video frame + uploaded image' : media.frameSet ? `Frame at ${fmtTime(media.coverFrameMs / 1000)}` : media.imageBlob ? 'Uploaded image' : 'Default frame · optional', hasCover());
+  const tt = activeSel().some(k => k.endsWith(':tiktok')), needTT = tt && !$('#ttPrivacy').value;
+  const yt = activeSel().some(k => k.endsWith(':youtube')) ? `YouTube ${$('#ytPrivacy').value}` : '';
+  set('options', needTT ? 'TikTok: choose who can view' : [yt, tt ? 'TikTok ready' : ''].filter(Boolean).join(' · ') || 'Defaults · optional', !needTT && (tt || !!yt));
+  const op = $('#view-create .step[data-step="options"]'); if (op) op.classList.toggle('needs', needTT);
+  $('#view-create').classList.toggle('novideo', !media.file);
+  $('#previewCard').classList.toggle('hidden', !media.file); $('#checksCard').classList.toggle('hidden', !media.file);
+}
+function drawScrubThumb() {
+  const c = $('#scrubThumb'); if (!c) return;
+  if (!media.file || !media.w || !media.playable) { c.classList.add('hidden'); return; }
+  c.classList.remove('hidden');
+  const [rw, rh] = rotDims(), H = 200, W = Math.max(1, Math.round(H * rw / rh));
+  c.width = W * 2; c.height = H * 2; c.style.width = W + 'px';
+  const x = c.getContext('2d'); x.save(); x.scale(2, 2); x.translate(W / 2, H / 2); x.rotate(media.rotation * Math.PI / 180);
+  const [dw, dh] = media.rotation % 180 ? [H, W] : [W, H];
+  try { x.drawImage(video, -dw / 2, -dh / 2, dw, dh); } catch {}
+  x.restore();
+}
+video.addEventListener('seeked', () => { if ($('#view-create .step[data-step="cover"]').classList.contains('open')) drawScrubThumb(); });
+video.addEventListener('loadeddata', () => drawScrubThumb());
+
 function renderAll() {
   if (renderQueued) return; renderQueued = true;
   requestAnimationFrame(() => {
     renderQueued = false;
     renderTagBox(); renderTagPlan(); renderCounts(); renderFileInfo(); renderPreview(); renderTikTok();
     updatePostState(runChecks().errs);
+    renderStepSums();
   });
 }
 

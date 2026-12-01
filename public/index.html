@@ -48,9 +48,10 @@
       <div class="pagehead"><div><h1 id="createTitle">Create a post</h1><p id="createSub">One upload, every platform, original quality.</p></div><span class="spacer"></span><span class="muted small" id="draftNote"></span><button class="btn small danger" id="clearAll" title="Clear the title, caption, hashtags, video and cover on this page"><i data-i="trash" class="sm"></i>Clear all</button></div>
       <div class="layout">
         <div class="stack">
-          <div class="two">
-            <div class="card">
-              <h3><span class="n">1</span> Video <span class="right muted" id="vidName"></span></h3>
+          <div class="card step" data-step="video">
+            <button class="stephead" type="button" aria-expanded="false"><span class="n">1</span><span class="stt">Video</span><span class="sum" data-sum="video"></span><i data-i="chevDown" class="chev"></i></button>
+            <div class="stepbody">
+              <span class="hidden" id="vidName"></span>
               <div class="drop" id="drop">
                 <div class="big"><i data-i="upload"></i></div>
                 <b>Drop your video here</b>
@@ -74,12 +75,56 @@
                 <div class="small muted" id="uplStatus" style="margin-top:8px"></div>
                 <button class="btn small ghost" id="changeVideo" style="margin-top:6px;padding-left:0"><i data-i="film"></i>Change video</button>
               </div>
+              <div class="stepnext"><button class="btn small primary" type="button" data-next="accounts">Next: Where to post<i data-i="chevR" class="sm"></i></button></div>
             </div>
-
-            <div class="card">
-              <h3><span class="n">2</span> Cover</h3>
+          </div>
+          <div class="card step" data-step="accounts">
+            <button class="stephead" type="button" aria-expanded="false"><span class="n">2</span><span class="stt">Where to post</span><span class="sum" data-sum="accounts"></span><i data-i="chevDown" class="chev"></i></button>
+            <div class="stepbody">
+              <div id="targetsWrap"></div>
+              <div class="stepnext"><button class="btn small primary" type="button" data-next="caption">Next: Caption<i data-i="chevR" class="sm"></i></button></div>
+            </div>
+          </div>
+          <div class="card step" data-step="caption">
+            <button class="stephead" type="button" aria-expanded="false"><span class="n">3</span><span class="stt">Caption</span><span class="sum" data-sum="caption"></span><i data-i="chevDown" class="chev"></i></button>
+            <div class="stepbody">
+              <div class="row captools" style="gap:6px;margin-bottom:12px"><button class="btn small" id="pasteBtn" title="Paste what you copied into the caption"><i data-i="paste" class="sm"></i>Paste</button><select id="tplSelect" style="width:auto;padding:6px 8px;font-size:12.5px"><option value="">Insert template…</option></select><button class="btn small ghost" id="saveTpl">Save as template</button></div>
+              <label class="f" for="title">Title <span class="muted">(YouTube &amp; Facebook · blank = first line of caption)</span></label>
+            <input type="text" id="title" maxlength="100" placeholder="Video title">
+            <div style="height:12px"></div>
+            <label class="f" for="caption">Caption <span class="muted">(hashtags go in the next box)</span></label>
+            <textarea id="caption" placeholder="Write it once — it goes to every platform."></textarea>
+            <div class="toolbar" id="emojis" style="position:relative"></div>
+            <div class="counts" id="counts"></div>
+            <label class="check" style="margin-top:10px"><input type="checkbox" id="perPlatform"> Customize the caption for specific platforms</label>
+            <div id="perPlatformBox" class="hidden" style="margin-top:6px"></div>
+              <div class="stepnext"><button class="btn small primary" type="button" data-next="hashtags">Next: Hashtags<i data-i="chevR" class="sm"></i></button></div>
+            </div>
+          </div>
+          <div class="card step" data-step="hashtags">
+            <button class="stephead" type="button" aria-expanded="false"><span class="n">4</span><span class="stt">Hashtags</span><span class="sum" data-sum="hashtags"></span><i data-i="chevDown" class="chev"></i></button>
+            <div class="stepbody">
+              <p class="small muted" style="margin:0 0 10px">Click a tag to move it first — the first ones win where there's a limit.</p>
+              <div class="taginput" id="tagBox"><input id="tagInput" placeholder="Type a hashtag and press Enter, or paste a list"></div>
+            <div class="row" style="margin-top:10px;gap:6px" id="groups"></div>
+            <div class="row" style="margin-top:12px">
+              <span class="small muted">Add hashtags to:</span>
+              <label class="check"><input type="checkbox" class="tagOn" data-p="youtube" checked> YouTube</label>
+              <label class="check"><input type="checkbox" class="tagOn" data-p="tiktok" checked> TikTok</label>
+              <label class="check"><input type="checkbox" class="tagOn" data-p="instagram" checked> Instagram</label>
+              <label class="check"><input type="checkbox" class="tagOn" data-p="facebook" checked> Facebook</label>
+            </div>
+              <details class="mini"><summary>See what each app gets<i data-i="chevDown" class="chev"></i></summary><table class="tagplan" id="tagPlan"></table></details>
+              <div class="stepnext"><button class="btn small primary" type="button" data-next="cover">Next: Cover<i data-i="chevR" class="sm"></i></button></div>
+            </div>
+          </div>
+          <div class="card step" data-step="cover">
+            <button class="stephead" type="button" aria-expanded="false"><span class="n">5</span><span class="stt">Cover</span><span class="sum" data-sum="cover"></span><i data-i="chevDown" class="chev"></i></button>
+            <div class="stepbody">
+              <p class="small muted" style="margin:0 0 10px">Optional. Skip it and each app picks its own default frame.</p>
               <div class="tabs"><button data-cover="frame" class="on"><i data-i="film" class="sm"></i>Pick a frame</button><button data-cover="image"><i data-i="image" class="sm"></i>Upload image</button></div>
               <div id="cover-frame">
+                <canvas id="scrubThumb" class="scrubthumb" width="180" height="320"></canvas>
                 <input type="range" id="scrub" min="0" max="0" step="0.01" value="0" disabled>
                 <div class="row" style="margin-top:8px">
                   <span class="muted small" id="scrubTime">0:00.0</span><span class="spacer"></span>
@@ -97,42 +142,13 @@
                 <button class="btn small ghost danger" id="clearCover" style="padding-left:0;margin-top:4px"><i data-i="x" class="sm"></i>Remove all covers</button>
               </div>
               <p class="muted small" id="coverHint" style="margin:12px 0 0">No cover chosen — each app will use its default frame.</p>
+              <div class="stepnext"><button class="btn small primary" type="button" data-next="options">Next: App settings<i data-i="chevR" class="sm"></i></button></div>
             </div>
           </div>
-
-          <div class="card">
-            <h3><span class="n">3</span> Caption
-              <span class="right row" style="gap:6px"><button class="btn small" id="pasteBtn" title="Paste what you copied into the caption"><i data-i="paste" class="sm"></i>Paste</button><select id="tplSelect" style="width:auto;padding:6px 8px;font-size:12.5px"><option value="">Insert template…</option></select><button class="btn small ghost" id="saveTpl">Save as template</button></span>
-            </h3>
-            <label class="f" for="title">Title <span class="muted">(YouTube &amp; Facebook · blank = first line of caption)</span></label>
-            <input type="text" id="title" maxlength="100" placeholder="Video title">
-            <div style="height:12px"></div>
-            <label class="f" for="caption">Caption <span class="muted">(hashtags go in the next box)</span></label>
-            <textarea id="caption" placeholder="Write it once — it goes to every platform."></textarea>
-            <div class="toolbar" id="emojis" style="position:relative"></div>
-            <div class="counts" id="counts"></div>
-            <label class="check" style="margin-top:10px"><input type="checkbox" id="perPlatform"> Customize the caption for specific platforms</label>
-            <div id="perPlatformBox" class="hidden" style="margin-top:6px"></div>
-          </div>
-
-          <div class="card">
-            <h3><span class="n">4</span> Hashtags <span class="right muted">Click a tag to move it first — the first ones win where there's a limit</span></h3>
-            <div class="taginput" id="tagBox"><input id="tagInput" placeholder="Type a hashtag and press Enter, or paste a list"></div>
-            <div class="row" style="margin-top:10px;gap:6px" id="groups"></div>
-            <div class="row" style="margin-top:12px">
-              <span class="small muted">Add hashtags to:</span>
-              <label class="check"><input type="checkbox" class="tagOn" data-p="youtube" checked> YouTube</label>
-              <label class="check"><input type="checkbox" class="tagOn" data-p="tiktok" checked> TikTok</label>
-              <label class="check"><input type="checkbox" class="tagOn" data-p="instagram" checked> Instagram</label>
-              <label class="check"><input type="checkbox" class="tagOn" data-p="facebook" checked> Facebook</label>
-            </div>
-            <table class="tagplan" id="tagPlan"></table>
-          </div>
-
-          <div class="card">
-            <h3><span class="n">5</span> Where to post</h3>
-            <div id="targetsWrap"></div>
-            <div style="margin-top:14px">
+          <div class="card step" data-step="options">
+            <button class="stephead" type="button" aria-expanded="false"><span class="n">6</span><span class="stt">App settings</span><span class="sum" data-sum="options"></span><i data-i="chevDown" class="chev"></i></button>
+            <div class="stepbody">
+              <p class="small muted" style="margin:0 0 10px">Optional per-app settings. TikTok needs you to choose who can view each video.</p>
               <details><summary><span class="badge xs b-youtube" data-ic="youtube"></span>YouTube options<i data-i="chevDown" class="chev"></i></summary>
                 <div class="opts">
                   <div><label class="f">Visibility</label><select id="ytPrivacy"><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select></div>
@@ -173,9 +189,8 @@
               </details>
             </div>
           </div>
-
-          <div class="card">
-            <h3><span class="n">6</span> When</h3>
+          <div class="card postcard">
+            <h3><i data-i="send" class="sm"></i>Post</h3>
             <div class="row">
               <div class="seg" id="whenSeg"><button data-v="now" class="on"><i data-i="send" class="sm"></i>Post now</button><button data-v="later"><i data-i="clock" class="sm"></i>Schedule</button></div>
               <input type="datetime-local" id="schedAt" class="hidden" style="width:240px">
@@ -190,13 +205,13 @@
         </div>
 
         <div class="stack sticky">
-          <div class="card">
+          <div class="card" id="previewCard">
             <h3><i data-i="eye" class="sm"></i>Preview</h3>
             <div class="ptabs" id="ptabs"></div>
             <div id="previewBox"></div>
             <div class="pv-note muted" id="pvNote"></div>
           </div>
-          <div class="card"><h3><i data-i="shield" class="sm"></i>Checks <span class="right muted" id="checkSum"></span></h3><ul class="checks" id="checks"></ul></div>
+          <div class="card" id="checksCard"><h3><i data-i="shield" class="sm"></i>Checks <span class="right muted" id="checkSum"></span></h3><ul class="checks" id="checks"></ul><button class="linkbtn more" id="checksMore" type="button"></button></div>
         </div>
       </div>
     </section>
