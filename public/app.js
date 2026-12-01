@@ -116,9 +116,9 @@ function dialog({ title, text = '', input = null, value = '', ok = 'OK', cancel 
     $('#dlgOk').textContent = ok; $('#dlgOk').className = 'btn ' + (danger ? 'danger' : 'primary');
     $('#dlgCancel').textContent = cancel; $('#dlgCancel').classList.toggle('hidden', cancel === null);
     $('#dlg').classList.add('show');
-    const inp = $('#dlgInput'); setTimeout(() => (inp || $('#dlgOk')).focus(), 30);
+    const inp = $('#dlgInput'); setTimeout(() => (inp || (danger && cancel ? $('#dlgCancel') : $('#dlgOk'))).focus(), 30);
     const done = v => { $('#dlg').classList.remove('show'); $('#dlgOk').onclick = $('#dlgCancel').onclick = null; document.removeEventListener('keydown', key); resolve(v); };
-    const key = e => { if (e.key === 'Escape') done(null); if (e.key === 'Enter' && !e.target.matches('textarea')) $('#dlgOk').click(); };
+    const key = e => { if (e.key === 'Escape') done(null); if (e.key === 'Enter' && !danger && !e.target.matches('textarea')) $('#dlgOk').click(); };
     document.addEventListener('keydown', key);
     $('#dlgOk').onclick = () => done(html ? true : inp ? inp.value : true);
     $('#dlgCancel').onclick = () => done(null);
@@ -386,6 +386,22 @@ $('#clearCover').onclick = () => { Object.assign(media, noCover()); renderCover(
 // ================= caption, templates, emoji =================
 let lastText = $('#caption');
 document.addEventListener('focusin', e => { if (e.target.matches('#caption, #perPlatformBox textarea, #title')) lastText = e.target; });
+// Clear all: empties this brand's page (with a warning first). Other brands, saved sets and templates stay.
+$('#clearAll').onclick = async () => {
+  const c = currentClient(), who = c ? c.name : 'this page';
+  if (media.uploading || ($('#progress').classList.contains('show') && /Posting…/.test($('#progTitle').textContent))) return alertBox('Hold on', 'Wait until the upload or post finishes, then clear.');
+  const ok = await confirmBox(`Clear everything for ${who}?`, `This removes the title, caption, hashtags, video and cover on ${who}'s page so you can start fresh.\n\nYour other brands, saved hashtag sets and templates aren't touched. This can't be undone.`, 'Yes, clear all', true);
+  if (!ok) return;
+  video.pause();
+  [media.url, media.frameUrl, media.coverUrl].forEach(u => { if (u) URL.revokeObjectURL(u); });
+  media = newMedia(); if (activeClient) workspaces[activeClient] = media;
+  $('#title').value = ''; $('#caption').value = ''; tags = [];
+  $$('.tagOn').forEach(c => { c.checked = true; });
+  PLATFORMS.forEach(p => { const t = $(`#cap-${p.id}`); if (t) t.value = ''; });
+  const pp = $('#perPlatform'); if (pp.checked) { pp.checked = false; pp.onchange({ target: pp }); }
+  resetTikTokChoices(); restoreMediaUI(); tagInput.value = ''; renderTagBox(); saveDraft(true); renderClientTabs(); renderAll();
+  toast(`Cleared ${who}'s page`);
+};
 $('#pasteBtn').onclick = async () => {
   if (!(lastText && lastText.isConnected)) lastText = $('#caption');
   try {

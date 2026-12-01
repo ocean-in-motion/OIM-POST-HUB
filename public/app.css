@@ -423,3 +423,5 @@ label.check.off{opacity:.45;cursor:not-allowed}
 .cpick>span{width:78px;font-size:13px;font-weight:600}
 .seg.sm{padding:2px}.seg.sm button{padding:4px 10px;font-size:12px}
 .seg button:disabled{opacity:.35;cursor:not-allowed}
+#dlgOk.danger{background:var(--err);border-color:var(--err);color:#fff}
+#dlgOk.danger:hover{filter:brightness(.92);color:#fff;background:var(--err)}
