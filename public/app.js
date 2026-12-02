@@ -41,6 +41,8 @@ const ICON_PATHS = {
   hash:'<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
   fingerprint:'<path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>',
   lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  type:'<path d="M4 7V4h16v3M9 20h6M12 4v16"/>',
+  edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
 };
 const icon = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24">${ICON_PATHS[n] || ''}</svg>`;
@@ -49,6 +51,9 @@ const ICONS = {
   tiktok:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 2h-3.3v13.3a2.9 2.9 0 1 1-2.9-2.9c.3 0 .6 0 .9.1V9.1a6.3 6.3 0 1 0 5.3 6.2V8.6a7.9 7.9 0 0 0 4.6 1.5V6.8a4.6 4.6 0 0 1-4.6-4.8z"/></svg>',
   instagram:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',
   facebook:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 8.5V6.8c0-.8.2-1.3 1.4-1.3H17V2.3c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2H7.6v3.6h2.7V22H14v-9.9h2.7l.4-3.6H14z"/></svg>',
+  linkedin:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45z"/></svg>',
+  threads:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M16.4 11.3c-.3-2.6-1.9-4-4.3-4-2.6 0-4.1 1.9-4.1 4.7 0 2.9 1.6 4.7 4.2 4.7 2.5 0 4-1.6 4.2-4.4.3-4.6-1.3-7.8-5.6-7.8C6.5 4.5 4 7.5 4 12s2.6 7.5 6.9 7.5c2.5 0 4.5-.8 5.8-2.3"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.66l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23 5.45-6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg>',
 };
 const UI = {
   heart:'<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.8 8.2 3 4 7 4c2.2 0 3.6 1.2 5 3 1.4-1.8 2.8-3 5-3 4 0 6.2 4.2 4.6 7.8C19.5 16.4 12 21 12 21z"/></svg>',
@@ -68,8 +73,16 @@ const PLATFORMS = [
   { id:'instagram', label:'Instagram', short:'Reels',   limit:2200, tagMax:5,  tagNote:'Instagram allows 5 hashtags per post (caption + comments)' },
   { id:'youtube',   label:'YouTube',   short:'YouTube', limit:5000, tagMax:60, tagNote:'YouTube ignores ALL hashtags past 60; first 3 show above the title' },
   { id:'facebook',  label:'Facebook',  short:'Facebook',limit:63206,tagMax:30, tagNote:'Facebook has no hard cap — a few relevant tags works best' },
+  { id:'linkedin',  label:'LinkedIn',  short:'LinkedIn',limit:3000, tagMax:5,  tagNote:'LinkedIn works best with 3–5 hashtags' },
+  { id:'threads',   label:'Threads',   short:'Threads', limit:500,  tagMax:1,  tagNote:'Threads makes only one hashtag per post into a topic tag' },
+  { id:'x',         label:'X',         short:'X',       limit:280,  tagMax:2,  tagNote:'X recommends 1–2 hashtags — they count toward the 280 characters' },
 ];
-const ORDER = ['youtube','tiktok','instagram','facebook'];
+const ORDER = ['youtube','tiktok','instagram','facebook','linkedin','threads','x'];
+// Which apps take each kind of post through their API.
+const KIND_APPS = { video: ORDER, photo: ['instagram','facebook','linkedin','threads','x'], text: ['facebook','linkedin','threads','x'] };
+const KIND_WHY = { photo: { youtube:'Video only', tiktok:'Photos after TikTok approval' }, text: { youtube:'Video only', tiktok:'Video only', instagram:'Needs a photo or video' } };
+// X counts links as 23 characters and emoji/styled letters as 2.
+const capLen = (pid, text) => pid !== 'x' ? text.length : [...String(text).replace(/https?:\/\/\S+/g, 'x'.repeat(23))].reduce((n, c) => n + (c.codePointAt(0) > 0x10FF ? 2 : 1), 0);
 const EMOJIS = ['🔥','✨','👇','👆','📍','💯','🙌','❤️','😍','🎉','✅','📲','🚗','🏡','💼','⭐'];
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -81,10 +94,10 @@ let library = { hashtagGroups:[], templates:[] };
 const selected = new Set(store.get('selected', []));
 // Two covers can exist at once: a frame from the video and an uploaded image. Each app uses the one picked for it.
 const noCover = () => ({ frameSet:false, frameBlob:null, frameId:null, frameUrl:null, coverFrameMs:0, imageBlob:null, imageId:null, coverUrl:null,
-  coverPick: { youtube:'frame', instagram:'image', facebook:'image' } });
+  coverPick: { youtube:'frame', instagram:'image', facebook:'image', linkedin:'image' } });
 const coverPickFor = pid => pid === 'tiktok' ? 'frame' : (media.imageBlob && media.coverPick[pid] === 'image' ? 'image' : 'frame');
 const hasCover = () => media.frameSet || !!media.imageBlob;
-const newMedia = () => ({ file:null, url:null, videoId:null, uploading:false, uploadPromise:null, w:0, h:0, duration:0, playable:true,
+const newMedia = () => ({ postType:'video', photos:[], file:null, url:null, videoId:null, uploading:false, uploadPromise:null, w:0, h:0, duration:0, playable:true,
   rotation:0, postAs:'auto', ...noCover(), status:'' });
 let media = newMedia();
 // Each brand is its own page: its own video, caption, hashtags and accounts. Nothing is shared between brands.
@@ -92,7 +105,9 @@ let activeClient = store.get('activeClient', null);
 const workspaces = {}; // brand id -> that brand's video/cover state
 const currentClient = () => state.clients.find(c => c.id === activeClient) || null;
 const usesP = (c, p) => !(c && c.off || []).includes(p);
-const activeSel = () => [...selected].filter(k => { if (!activeClient || !k.startsWith(activeClient + ':')) return false; return usesP(currentClient(), k.split(':')[1]); });
+const appsFor = () => KIND_APPS[media.postType] || ORDER;
+const activeSel = () => [...selected].filter(k => { if (!activeClient || !k.startsWith(activeClient + ':')) return false; const p = k.split(':')[1]; return usesP(currentClient(), p) && appsFor().includes(p); });
+const hasContent = () => media.postType === 'video' ? !!media.file : media.postType === 'photo' ? media.photos.length > 0 : !!$('#caption').value.trim();
 let tags = [];
 let previewPlatform = 'tiktok';
 let when = 'now';
@@ -360,7 +375,7 @@ async function loadCover(file) {
   media.imageBlob = blob; media.imageId = null; media.coverUrl = URL.createObjectURL(blob);
   renderCover(); toast('Cover image added');
 }
-const CP_APPS = [['youtube','YouTube'],['tiktok','TikTok'],['instagram','Instagram'],['facebook','Facebook']];
+const CP_APPS = [['youtube','YouTube'],['tiktok','TikTok'],['instagram','Instagram'],['facebook','Facebook'],['linkedin','LinkedIn']];
 function renderCover() {
   const any = hasCover();
   $('#coverPrev').classList.toggle('hidden', !any); $('#coverHint').classList.toggle('hidden', any);
@@ -390,11 +405,13 @@ document.addEventListener('focusin', e => { if (e.target.matches('#caption, #per
 $('#clearAll').onclick = async () => {
   const c = currentClient(), who = c ? c.name : 'this page';
   if (media.uploading || ($('#progress').classList.contains('show') && /Posting…/.test($('#progTitle').textContent))) return alertBox('Hold on', 'Wait until the upload or post finishes, then clear.');
-  const ok = await confirmBox(`Clear everything for ${who}?`, `This removes the title, caption, hashtags, video and cover on ${who}'s page so you can start fresh.\n\nYour other brands, saved hashtag sets and templates aren't touched. This can't be undone.`, 'Yes, clear all', true);
+  const ok = await confirmBox(`Clear everything for ${who}?`, `This removes the title, caption, hashtags, video, photos and cover on ${who}'s page so you can start fresh.\n\nYour other brands, saved hashtag sets and templates aren't touched. This can't be undone.`, 'Yes, clear all', true);
   if (!ok) return;
   video.pause();
-  [media.url, media.frameUrl, media.coverUrl].forEach(u => { if (u) URL.revokeObjectURL(u); });
-  media = newMedia(); if (activeClient) workspaces[activeClient] = media;
+  [media.url, media.frameUrl, media.coverUrl, ...media.photos.map(p => p.url)].forEach(u => { if (u) URL.revokeObjectURL(u); });
+  const keepType = media.postType;
+  media = newMedia(); media.postType = keepType; if (activeClient) workspaces[activeClient] = media;
+  $('#altText').value = '';
   $('#title').value = ''; $('#caption').value = ''; tags = [];
   $$('.tagOn').forEach(c => { c.checked = true; });
   PLATFORMS.forEach(p => { const t = $(`#cap-${p.id}`); if (t) t.value = ''; });
@@ -416,6 +433,95 @@ function insertText(txt) {
   t.value = t.value.slice(0, s) + txt + t.value.slice(t.selectionEnd ?? s);
   t.focus(); t.selectionStart = t.selectionEnd = s + txt.length; onTextChange();
 }
+// Bold / italic / underline in captions: swaps the selected words for look-alike "styled letters".
+$$('#styleBar [data-sty]').forEach(b => {
+  b.onmousedown = e => e.preventDefault(); // keep the selection in the caption
+  b.onclick = () => {
+    if (!(lastText && lastText.isConnected) || lastText.id === 'title' && b.dataset.sty !== 'plain' && false) lastText = $('#caption');
+    const t = lastText, a = t.selectionStart, z = t.selectionEnd;
+    if (a === z) return toast('Select some words in the caption first', 'info');
+    const out = OIMStyle.style(t.value.slice(a, z), b.dataset.sty);
+    t.value = t.value.slice(0, a) + out + t.value.slice(z);
+    t.focus(); t.selectionStart = a; t.selectionEnd = a + out.length; onTextChange();
+  };
+});
+
+// ================= post type: video, photos or text =================
+$$('#postType button').forEach(b => b.onclick = () => setPostType(b.dataset.v));
+function setPostType(v) {
+  if (media.postType === v) return;
+  video.pause();
+  media.postType = v;
+  if (!appsFor().includes(previewPlatform)) previewPlatform = appsFor()[0];
+  restoreMediaUI(); renderTargets(); renderAll();
+}
+const photoInput = $('#photoInput'), photoDrop = $('#photoDrop');
+photoDrop.onclick = () => photoInput.click();
+$('#addPhotos').onclick = () => photoInput.click();
+['dragover','dragenter'].forEach(e => photoDrop.addEventListener(e, ev => { ev.preventDefault(); photoDrop.classList.add('over'); }));
+['dragleave','drop'].forEach(e => photoDrop.addEventListener(e, ev => { ev.preventDefault(); photoDrop.classList.remove('over'); }));
+photoDrop.addEventListener('drop', ev => addPhotos([...ev.dataTransfer.files]));
+photoInput.onchange = () => { addPhotos([...photoInput.files]); photoInput.value = ''; };
+let photoKey = 0;
+async function addPhotos(files) {
+  const m = media, imgs = files.filter(f => /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
+  if (!imgs.length) return toast('Those aren\'t photos', 'alert');
+  const room = 20 - m.photos.length;
+  if (room <= 0) return toast('20 photos is the most any app takes', 'info');
+  if (imgs.length > room) toast(`Only the first ${room} were added (20 max)`, 'info');
+  for (const f of imgs.slice(0, room)) {
+    let src;
+    try { src = await createImageBitmap(f); }
+    catch { alertBox('Couldn\'t open a photo', `${f.name} can't be opened in this browser. iPhone HEIC photos open in Safari — or export them as JPEG.`); continue; }
+    const out = await OIMEditor.prepare(src);
+    m.photos.push({ key: ++photoKey, name: f.name, src, st: null, blob: out.blob, w: out.w, h: out.h, url: URL.createObjectURL(out.blob), id: null });
+    if (m === media) renderPhotos();
+  }
+  if (m === media) { renderPhotos(); renderAll(); }
+}
+async function editPhoto(i) {
+  const m = media, ph = m.photos[i]; if (!ph) return;
+  const r = await OIMEditor.open({ src: ph.src, state: ph.st, title: ph.src ? 'Edit photo' : 'Edit text card' });
+  if (!r) return;
+  URL.revokeObjectURL(ph.url);
+  Object.assign(ph, { st: r.state, blob: r.blob, w: r.w, h: r.h, url: URL.createObjectURL(r.blob), id: null });
+  if (m === media) { renderPhotos(); renderAll(); }
+}
+async function addCard(text) {
+  const m = media;
+  if (m.photos.length >= 20) return toast('20 photos is the most any app takes', 'info');
+  const st = OIMEditor.defaults(true);
+  if (text) { st.texts[0].text = text.slice(0, 280); st.texts[0].size = text.length > 120 ? 0.05 : text.length > 50 ? 0.065 : 0.085; }
+  const r = await OIMEditor.open({ src: null, state: st, title: 'Text card' });
+  if (!r) return;
+  m.photos.push({ key: ++photoKey, name: 'Text card', src: null, st: r.state, blob: r.blob, w: r.w, h: r.h, url: URL.createObjectURL(r.blob), id: null });
+  if (m === media) { renderPhotos(); renderAll(); }
+}
+$('#addCard').onclick = () => addCard();
+$('#textToCard').onclick = async e => {
+  e.preventDefault();
+  const txt = OIMStyle.plain($('#caption').value.trim());
+  setPostType('photo'); await addCard(txt);
+};
+function renderPhotos() {
+  const g = $('#photoGrid'), list = media.photos;
+  $('#photoDrop').classList.toggle('compact', list.length > 0);
+  g.innerHTML = list.map((ph, i) => `<div class="pthumb" data-i="${i}">
+    <img src="${ph.url}" alt="" data-edit="${i}" title="Click to edit">
+    <span class="pnum">${i + 1}</span>
+    ${ph.st && OIMEditor.isEdited(ph.st) ? `<span class="pedited">${ph.src ? 'Edited' : 'Card'}</span>` : ''}
+    <div class="pacts">
+      <button type="button" data-edit="${i}" title="Edit">${icon('edit','sm')}</button>
+      <button type="button" data-mv="${i}" data-d="-1" title="Move earlier" ${i ? '' : 'disabled'}>${icon('chevL','sm')}</button>
+      <button type="button" data-mv="${i}" data-d="1" title="Move later" ${i < list.length - 1 ? '' : 'disabled'}>${icon('chevR','sm')}</button>
+      <button type="button" data-rmp="${i}" title="Remove">${icon('x','sm')}</button>
+    </div>
+    <small>${ph.w}×${ph.h}</small></div>`).join('');
+  g.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => editPhoto(Number(b.dataset.edit)));
+  g.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const i = Number(b.dataset.mv), j = i + Number(b.dataset.d); [list[i], list[j]] = [list[j], list[i]]; renderPhotos(); renderAll(); });
+  g.querySelectorAll('[data-rmp]').forEach(b => b.onclick = () => { const [ph] = list.splice(Number(b.dataset.rmp), 1); URL.revokeObjectURL(ph.url); renderPhotos(); renderAll(); });
+}
+$('#altText').addEventListener('input', () => { media.altText = $('#altText').value; });
 
 // ---------- full emoji picker ----------
 const EMOJI_ALIASES = {
@@ -652,7 +758,8 @@ function finalCaption(pid) {
   return used.length ? (base ? base + '\n\n' : '') + used.map(t => '#'+t).join(' ') : base;
 }
 function renderTagPlan() {
-  $('#tagPlan').innerHTML = PLATFORMS.map(p => {
+  $$('.tagOn').forEach(c => c.closest('label').classList.toggle('hidden', !appsFor().includes(c.dataset.p)));
+  $('#tagPlan').innerHTML = PLATFORMS.filter(p => appsFor().includes(p.id)).map(p => {
     const pl = tagPlan(p.id), total = pl.used.length + pl.inCap.length;
     const body = !pl.enabled ? '<span class="muted">Off</span>' :
       (pl.used.map(t => `<span class="t">#${esc(t)}</span>`).join('') + pl.dropped.map(t => `<span class="x" title="Over the limit — not added">#${esc(t)}</span>`).join('')) || '<span class="muted">No hashtags</span>';
@@ -673,11 +780,14 @@ function renderTargets() {
     `<div class="solo">${on.map(p => {
     const key = `${c.id}:${p}`, ok = connected(c, p);
     if (!ok) selected.delete(key);
+    const can = appsFor().includes(p), why = (KIND_WHY[media.postType] || {})[p];
+    if (!can) return `<button class="tile off nope" data-key="${key}" data-ok="no" title="${esc(why || '')}"><span class="badge b-${p}">${ICONS[p]}</span><span class="nm"><b>${PLATFORMS.find(x => x.id === p).label}</b><small>${esc(why || 'Not for this post')}</small></span></button>`;
     return `<button class="tile ${selected.has(key)?'on':''} ${ok?'':'off'}" data-key="${key}" data-ok="${ok?1:0}"><span class="badge b-${p}">${ICONS[p]}</span><span class="nm"><b>${PLATFORMS.find(x => x.id === p).label}</b><small>${ok ? esc(c.connections[p].name) : 'Not connected'}</small></span></button>`;
   }).join('')}</div>` +
     (off.length ? `<p class="small muted" style="margin:10px 0 0">Not used by ${esc(c.name)}: ${off.map(p => PLATFORMS.find(x => x.id === p).label).join(', ')} · <a href="#" data-goto="accounts">change</a></p>` : '');
   bindGoto(wrap);
   wrap.querySelectorAll('[data-key]').forEach(b => b.onclick = () => {
+    if (b.dataset.ok === 'no') return toast(`${b.title || 'Not available'} — switch to Video at the top`, 'info');
     if (b.dataset.ok !== '1') return show('accounts');
     const k = b.dataset.key; selected.has(k) ? selected.delete(k) : selected.add(k);
     store.set('selected', [...selected]); renderTargets(); renderAll();
@@ -688,7 +798,7 @@ function renderTargets() {
 // ================= brand tabs (one page per brand) =================
 function renderClientTabs() {
   const box = $('#clientTabs'), c = currentClient();
-  box.innerHTML = state.clients.map(cl => `<button class="ctab ${cl.id === activeClient ? 'on' : ''}" data-cid="${cl.id}" draggable="true" title="Drag to reorder" style="--cc:${esc(cl.color)}"><span class="dot" style="background:${esc(cl.color)}"></span>${esc(cl.name)}${workspaces[cl.id] && workspaces[cl.id].file && cl.id !== activeClient ? '<span class="vdot" title="Has a video in progress"></span>' : ''}</button>`).join('') +
+  box.innerHTML = state.clients.map(cl => `<button class="ctab ${cl.id === activeClient ? 'on' : ''}" data-cid="${cl.id}" draggable="true" title="Drag to reorder" style="--cc:${esc(cl.color)}"><span class="dot" style="background:${esc(cl.color)}"></span>${esc(cl.name)}${workspaces[cl.id] && (workspaces[cl.id].file || workspaces[cl.id].photos.length) && cl.id !== activeClient ? '<span class="vdot" title="Has a video in progress"></span>' : ''}</button>`).join('') +
     `<button class="ctab add" data-goto="accounts" title="Add or rename brands">${icon('plus','sm')}</button>`;
   box.querySelectorAll('[data-cid]').forEach(b => b.onclick = () => { if (!dragMoved) switchClient(b.dataset.cid); });
   enableTabDrag(box);
@@ -728,12 +838,21 @@ function resetTikTokChoices() {
   $('#igCollab').value = '';
 }
 function restoreMediaUI() {
-  const has = !!media.file;
-  drop.classList.toggle('hidden', has); $('#playerWrap').classList.toggle('hidden', !has);
+  const kind = media.postType, isV = kind === 'video';
+  const has = !!media.file && isV;
+  $$('#postType button').forEach(b => b.classList.toggle('on', b.dataset.v === kind));
+  $('#step1Title').textContent = { video:'Video', photo:'Photos', text:'Text post' }[kind];
+  $('#photoArea').classList.toggle('hidden', kind !== 'photo'); $('#textArea').classList.toggle('hidden', kind !== 'text');
+  $('#altText').value = media.altText || '';
+  renderPhotos();
+  $('#view-create .step[data-step="cover"]').classList.toggle('hidden', !isV);
+  $('#ytDetails').classList.toggle('hidden', !isV); $('#ttDetails').classList.toggle('hidden', !isV); $('#fbDetails').classList.toggle('hidden', !isV);
+  $('#igDetails').classList.toggle('hidden', kind === 'text');
+  drop.classList.toggle('hidden', has || !isV); $('#playerWrap').classList.toggle('hidden', !has);
   $('#vidName').textContent = has ? media.file.name : '';
   $$('#postAs button').forEach(b => b.classList.toggle('on', b.dataset.v === media.postAs));
   $('#uplStatus').innerHTML = media.status || '';
-  if (has) { if (video.src !== media.url) video.src = media.url; layoutStage(); }
+  if (media.file) { if (video.src !== media.url) video.src = media.url; if (has) layoutStage(); }
   else { video.removeAttribute('src'); video.load(); $('#scrub').disabled = true; $('#useFrame').disabled = true; }
   renderCover();
 }
@@ -760,6 +879,8 @@ function accountName(pid) {
   return { name, initial: (name || 'C').replace(/^@/, '')[0].toUpperCase() };
 }
 function previewMediaEl(pid) {
+  if (media.postType === 'photo') return media.photos[0] ? { el: Object.assign(document.createElement('img'), { src: media.photos[0].url }), natural: true } : null;
+  if (media.postType === 'text') return null;
   const useImage = coverPickFor(pid) === 'image' && media.coverUrl;
   if (useImage) return { el: Object.assign(document.createElement('img'), { src: media.coverUrl }), natural: true };
   if (media.frameUrl) return { el: Object.assign(document.createElement('img'), { src: media.frameUrl }), natural: true };
@@ -771,7 +892,7 @@ function previewMediaEl(pid) {
 }
 function placeMedia(container, pid, mode) {
   const m = previewMediaEl(pid);
-  if (!m) { container.innerHTML = `<div style="color:#8a99a6;font-size:12px;text-align:center;padding:20px">${icon('film')}<br>Your video<br>shows here</div>`; return; }
+  if (!m) { container.innerHTML = `<div style="color:#8a99a6;font-size:12px;text-align:center;padding:20px">${icon(media.postType === 'photo' ? 'image' : 'film')}<br>Your ${media.postType === 'photo' ? 'photo' : 'video'}<br>shows here</div>`; return; }
   container.appendChild(m.el);
   const fit = (w, h, rot) => fitRotated(m.el, container.clientWidth, container.clientHeight, w, h, rot, mode);
   if (m.natural) { m.el.onload = () => fit(m.el.naturalWidth, m.el.naturalHeight, 0); if (m.el.complete && m.el.naturalWidth) fit(m.el.naturalWidth, m.el.naturalHeight, 0); }
@@ -823,13 +944,50 @@ function deskFacebook() {
   $('#previewBox').appendChild(wrap);
   placeMedia(wrap.querySelector('.media'), 'facebook', 'contain');
 }
+// Feed-style post card: LinkedIn, Threads, X, and photo/text posts on Facebook and Instagram.
+function socialPost(pid) {
+  const acc = accountName(pid), cap = finalCaption(pid), kind = media.postType, n = media.photos.length;
+  const handle = acc.name.replace(/^@/, '');
+  const head = {
+    linkedin: `<b>${esc(acc.name)}</b><div class="mutedx">Just now · 🌐</div>`,
+    threads: `<b>${esc(handle)}</b> <span class="mutedx">· now</span>`,
+    x: `<b>${esc((currentClient() || {}).name || handle)}</b> <span class="mutedx">@${esc(handle.replace(/\s+/g, '').toLowerCase())} · now</span>`,
+    facebook: `<b>${esc(acc.name)}</b><div class="mutedx">Just now · 🌐</div>`,
+    instagram: `<b>${esc(handle)}</b>`,
+  }[pid] || `<b>${esc(acc.name)}</b>`;
+  const clamp = { linkedin: 220, facebook: 180, instagram: 125 }[pid];
+  const body = clamp && cap.length > clamp ? highlight(cap.slice(0, clamp)) + `… <b class="more">${pid === 'linkedin' ? '…more' : pid === 'instagram' ? 'more' : 'See more'}</b>` : highlight(cap);
+  const hasMedia = kind !== 'text';
+  const acts = { linkedin: '<span>👍 Like</span><span>💬 Comment</span><span>🔁 Repost</span><span>➤ Send</span>', threads: '<span>♡</span><span>💬</span><span>🔁</span><span>➤</span>', x: '<span>💬</span><span>🔁</span><span>♡</span><span>📊</span><span>🔖</span>', facebook: '<span>👍 Like</span><span>💬 Comment</span><span>↗ Share</span>', instagram: '<span>♡</span><span>💬</span><span>➤</span><span style="margin-left:auto">🔖</span>' }[pid] || '';
+  const wrap = document.createElement('div');
+  const txt = `<div class="txt">${body || '<span class="mutedx">Your caption shows here</span>'}</div>`;
+  wrap.innerHTML = `<div class="desk spost sp-${pid}"><div class="head"><div class="av">${esc(acc.initial)}</div><div class="who">${head}</div></div>
+    ${pid === 'instagram' ? '' : txt}
+    ${hasMedia ? `<div class="media ${kind === 'photo' ? 'ph' : ''}">${n > 1 ? `<span class="pcount">1/${n}</span>` : ''}</div>` : ''}
+    <div class="acts">${acts}</div>${pid === 'instagram' ? txt : ''}</div>`;
+  $('#previewBox').appendChild(wrap);
+  const mEl = wrap.querySelector('.media');
+  if (mEl) {
+    const ph = kind === 'photo' && media.photos[0];
+    if (ph) mEl.style.aspectRatio = pid === 'instagram' ? `${Math.min(1.91, Math.max(0.8, ph.w / ph.h))}` : `${Math.min(1.91, Math.max(0.75, ph.w / ph.h))}`;
+    else { const [w, h] = media.w ? rotDims() : [16, 9]; mEl.style.aspectRatio = `${Math.min(1.78, Math.max(0.8, w / h))}`; }
+    placeMedia(mEl, pid, kind === 'photo' ? 'cover' : 'contain');
+  }
+}
 function renderPreview() {
-  const plats = selectedPlatforms();
-  $('#ptabs').innerHTML = PLATFORMS.map(p => `<button data-p="${p.id}" class="${p.id === previewPlatform ? 'on' : ''}" style="${plats.length && !plats.includes(p.id) ? 'opacity:.45' : ''}">${ICONS[p.id]}${p.short}</button>`).join('');
+  const plats = selectedPlatforms(), allowed = appsFor();
+  if (!allowed.includes(previewPlatform)) previewPlatform = (plats[0] || allowed[0]);
+  $('#ptabs').innerHTML = PLATFORMS.filter(p => allowed.includes(p.id)).map(p => `<button data-p="${p.id}" class="${p.id === previewPlatform ? 'on' : ''}" style="${plats.length && !plats.includes(p.id) ? 'opacity:.45' : ''}">${ICONS[p.id]}${p.id === 'instagram' && media.postType !== 'video' ? 'Instagram' : p.short}</button>`).join('');
   $$('#ptabs button').forEach(b => b.onclick = () => { previewPlatform = b.dataset.p; renderPreview(); });
   $('#previewBox').innerHTML = '';
   const o = orientation(), pid = previewPlatform;
   let note;
+  const NOTES = { linkedin:'LinkedIn shows about 3 lines before “…more”', threads:'Threads: 500 characters, the first hashtag becomes the topic', x:'X: 280 characters · photos show in a grid', facebook:'Facebook shows about 3 lines before “See more”', instagram:'Instagram shows one line of caption under the photo' };
+  if (media.postType !== 'video' || ['linkedin','threads','x'].includes(pid)) {
+    socialPost(pid);
+    $('#pvNote').textContent = (media.postType === 'photo' && media.photos.length > 1 ? `${media.photos.length} photos — swipe on the app · ` : '') + (NOTES[pid] || '');
+    return;
+  }
   if (pid === 'youtube' && o === 'horizontal') { deskYouTube(); note = 'Regular YouTube video · the first 3 hashtags show above the title'; }
   else if (pid === 'youtube') { phoneShell('youtube'); note = isShort() ? 'Posts as a YouTube Short · the title is what shows on screen' : 'Over 3 minutes: posts as a regular video, not a Short'; }
   else if (pid === 'facebook' && (o === 'horizontal' || media.duration > 90)) { deskFacebook(); note = 'Posts as a regular Facebook video'; }
@@ -912,17 +1070,40 @@ let checksAll = false;
 $('#checksMore').onclick = () => { checksAll = !checksAll; renderAll(); };
 function runChecks() {
   const items = [], add = (lvl, p, txt) => items.push({ lvl, p, txt });
-  const o = orientation(), d = media.duration, size = media.file ? media.file.size : 0;
-  if (!media.file) add('info', '', 'Add a video to see the checks.');
-  else add(media.videoId ? 'ok' : 'info', '', media.videoId ? 'Original file ready — no compression' : 'Preparing your original file…');
-  if (media.file && !activeSel().length) add('warn', '', 'No accounts selected yet.');
-  const plats = selectedPlatforms().length ? selectedPlatforms() : ORDER;
+  const o = orientation(), d = media.duration, size = media.file ? media.file.size : 0, kind = media.postType, c = currentClient();
+  if (kind === 'video') {
+    if (!media.file) add('info', '', 'Add a video to see the checks.');
+    else add(media.videoId ? 'ok' : 'info', '', media.videoId ? 'Original file ready — no compression' : 'Preparing your original file…');
+  } else if (kind === 'photo') {
+    if (!media.photos.length) add('info', '', 'Add photos (or make a text card) to see the checks.');
+    else add('ok', '', `${media.photos.length} photo${media.photos.length > 1 ? 's' : ''} ready, sharp and under every app's size limit.`);
+  } else if (!$('#caption').value.trim()) add('info', '', 'Write your post in the Caption step.');
+  if (hasContent() && !activeSel().length) add('warn', '', 'No accounts selected yet.');
+  if (OIMStyle.hasStyled(baseCaption('facebook'))) add('info', '', 'Styled letters look great but screen readers and search can\'t read them — keep them to a few words.');
+  const plats = selectedPlatforms().length ? selectedPlatforms() : appsFor();
   for (const pid of plats) {
     const P = PLATFORMS.find(x => x.id === pid), cap = finalCaption(pid), pl = tagPlan(pid);
-    if (cap.length > P.limit) add('err', P.label, `Caption is ${cap.length}/${P.limit} characters — shorten it.`);
+    { const n = capLen(pid, cap); if (n > P.limit) add('err', P.label, `${media.postType === 'text' ? 'Post' : 'Caption'} is ${n}/${P.limit} characters${pid === 'x' ? ' (X counts links as 23 and emoji as 2)' : ''} — shorten it, or write a shorter one for ${P.label} under “Customize the caption for specific platforms”.`); }
     if (pl.dropped.length) add('warn', P.label, `${pl.dropped.length} hashtag${pl.dropped.length>1?'s':''} over the ${P.tagMax} limit won't be added.`);
     else if (pl.used.length || pl.inCap.length) add('ok', P.label, `${pl.used.length + pl.inCap.length} hashtag${pl.used.length + pl.inCap.length === 1 ? '' : 's'} will register.`);
+    const fbOK = c && connected(c, 'facebook');
+    if (pid === 'x') add('info', P.label, /https?:\/\//.test(finalCaption('x')) ? 'Has a link: X charges about 20¢ for this post (1.5¢ without a link).' : 'X charges about 1.5¢ per post from your X credits.');
+    if (pid === 'linkedin' && c && c.connections.linkedin && c.connections.linkedin.expires && c.connections.linkedin.expires < Date.now() + 7 * 864e5) add(c.connections.linkedin.expires < Date.now() ? 'err' : 'warn', P.label, 'The LinkedIn login runs out within a week — click Reconnect next to LinkedIn in Accounts.');
+    if (kind === 'photo') {
+      const n = media.photos.length, max = { instagram:10, x:4, threads:20, linkedin:20, facebook:30 }[pid];
+      if (n > max) add('warn', P.label, `${P.label} takes up to ${max} photos — only the first ${max} go there.`);
+      if (pid === 'instagram') media.photos.slice(0, 10).forEach((ph, i) => { const r = ph.w / ph.h; if (r < 0.79 || r > 1.92) add('err', P.label, `Photo ${i + 1} is ${ph.w}×${ph.h}. Instagram takes shapes from Portrait 4:5 to Wide 1.91:1 — click it, then Crop.`); });
+      if ((pid === 'instagram' || pid === 'threads') && !fbOK) add('err', P.label, `${P.label} photos go through this brand's Facebook Page — connect Facebook + Instagram in Accounts.`);
+      if (pid === 'instagram' && n > 1) add('info', P.label, 'Posts as a carousel.');
+      continue;
+    }
+    if (kind === 'text') continue;
     if (!media.file) continue;
+    if (pid === 'linkedin' && size > 5 * 1073741824) add('err', P.label, 'LinkedIn takes videos up to 5 GB.');
+    if (pid === 'linkedin' && d && (d < 3 || d > 1800)) add('err', P.label, 'LinkedIn videos must be 3 seconds to 30 minutes.');
+    if (pid === 'x' && size > 512 * 1048576) add('err', P.label, `File is ${fmtSize(size)} — X takes videos up to 512 MB.`);
+    if (pid === 'x' && d > 140.5) add('err', P.label, 'X takes videos up to 2 min 20 s through the API.');
+    if (pid === 'threads') { if (d > 300) add('err', P.label, 'Threads takes videos up to 5 minutes.'); if (!fbOK) add('err', P.label, 'Threads videos go through this brand\'s Facebook Page — connect Facebook + Instagram in Accounts.'); }
     if (pid === 'youtube') {
       if (ytTitle().length > 100) add('err', P.label, 'Title is over 100 characters.');
       add('info', P.label, isShort() ? 'Posts as a Short.' : 'Posts as a regular video.');
@@ -970,8 +1151,9 @@ function runChecks() {
 
 // ================= counts / post state =================
 function renderCounts() {
-  $('#counts').innerHTML = PLATFORMS.filter(p => p.id !== 'facebook').map(p => { const n = finalCaption(p.id).length; return `<span class="${n > p.limit ? 'over' : 'muted'}">${p.label} ${n}/${p.limit}</span>`; }).join('') +
-    `<span class="${ytTitle().length > 100 ? 'over' : 'muted'}">YouTube title ${ytTitle().length}/100</span>`;
+  const sel = selectedPlatforms(), show = PLATFORMS.filter(p => p.id !== 'facebook' && appsFor().includes(p.id) && (!sel.length || sel.includes(p.id)));
+  $('#counts').innerHTML = show.map(p => { const n = capLen(p.id, finalCaption(p.id)); return `<span class="${n > p.limit ? 'over' : 'muted'}">${p.label} ${n}/${p.limit}</span>`; }).join('') +
+    (appsFor().includes('youtube') && (!sel.length || sel.includes('youtube')) ? `<span class="${ytTitle().length > 100 ? 'over' : 'muted'}">YouTube title ${ytTitle().length}/100</span>` : '');
 }
 function renderFileInfo() {
   const f = media.file; if (!f) return;
@@ -986,7 +1168,7 @@ function updatePostState(errs) {
   const btn = $('#postBtn'), hint = $('#postHint'), lbl = btn.querySelector('span');
   const verb = when === 'later' ? 'Schedule' : 'Post';
   btn.querySelector('svg').outerHTML = icon(when === 'later' ? 'clock' : 'send');
-  if (!media.file) { btn.disabled = true; hint.textContent = 'Add a video to get started.'; lbl.textContent = verb + ' now'; return; }
+  if (!hasContent()) { btn.disabled = true; hint.textContent = { video:'Add a video to get started.', photo:'Add photos to get started.', text:'Write your post in the Caption step.' }[media.postType]; lbl.textContent = verb + ' now'; return; }
   const n = activeSel().length, who = (currentClient() || {}).name || '';
   if (!n) { btn.disabled = true; hint.textContent = 'Pick at least one account.'; lbl.textContent = verb; return; }
   btn.disabled = errs > 0;
@@ -1003,7 +1185,7 @@ function showStep(key, scroll) {
   if (scroll) { const el = $(`#view-create .step[data-step="${key}"]`); setTimeout(() => el && el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30); }
   renderAll();
 }
-const defaultStep = () => !media.file ? 'video' : !activeSel().length ? 'accounts' : 'caption';
+const defaultStep = () => media.postType === 'text' ? (!activeSel().length ? 'accounts' : 'caption') : !hasContent() ? 'video' : !activeSel().length ? 'accounts' : 'caption';
 $$('#view-create .stephead').forEach(h => h.onclick = () => {
   const st = h.closest('.step');
   if (st.classList.contains('open')) { st.classList.remove('open'); h.setAttribute('aria-expanded', false); }
@@ -1013,7 +1195,9 @@ $$('[data-next]').forEach(b => b.onclick = () => showStep(b.dataset.next, true))
 function renderStepSums() {
   const set = (k, txt, done) => { const el = $(`[data-sum="${k}"]`); if (!el) return; el.textContent = txt; el.closest('.step').classList.toggle('done', !!done); };
   const [vw, vh] = media.file && media.w ? rotDims() : [0, 0];
-  set('video', media.file ? [media.file.name, vw ? `${vw}×${vh}` : '', media.duration ? fmtTime(media.duration) : ''].filter(Boolean).join(' · ') : 'Add a video to start', !!media.file);
+  if (media.postType === 'photo') set('video', media.photos.length ? `${media.photos.length} photo${media.photos.length > 1 ? 's' : ''}` : 'Add photos to start', media.photos.length > 0);
+  else if (media.postType === 'text') set('video', 'Text-only post — write it in Caption', true);
+  else set('video', media.file ? [media.file.name, vw ? `${vw}×${vh}` : '', media.duration ? fmtTime(media.duration) : ''].filter(Boolean).join(' · ') : 'Add a video to start', !!media.file);
   const sel = activeSel().map(k => (PLATFORMS.find(p => p.id === k.split(':')[1]) || {}).label).filter(Boolean);
   set('accounts', sel.length ? sel.join(', ') : 'No apps picked yet', sel.length > 0);
   const cap = (($('#title').value || $('#caption').value || '').trim().split('\n')[0] || '');
@@ -1024,7 +1208,7 @@ function renderStepSums() {
   const yt = activeSel().some(k => k.endsWith(':youtube')) ? `YouTube ${$('#ytPrivacy').value}` : '';
   set('options', needTT ? 'TikTok: choose who can view' : [yt, tt ? 'TikTok ready' : ''].filter(Boolean).join(' · ') || 'Defaults · optional', !needTT && (tt || !!yt));
   const op = $('#view-create .step[data-step="options"]'); if (op) op.classList.toggle('needs', needTT);
-  $('#view-create').classList.toggle('novideo', !media.file);
+  $('#view-create').classList.toggle('novideo', !hasContent());
 }
 function drawScrubThumb() {
   const c = $('#scrubThumb'); if (!c) return;
@@ -1096,15 +1280,24 @@ $('#postBtn').onclick = async () => {
   try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); } catch {}
   const btn = $('#postBtn'); btn.disabled = true; btn.querySelector('span').textContent = 'Starting…';
   try {
-    const videoId = media.videoId || await media.uploadPromise;
-    if (!videoId) throw new Error('The video is not ready yet.');
-    const putCover = async blob => { const r = await fetch('/api/media?kind=cover&name=cover.jpg', { method:'PUT', headers:{'Content-Type':'image/jpeg'}, body: blob }); return (await r.json()).id; };
-    if (media.frameBlob && !media.frameId) media.frameId = await putCover(media.frameBlob);
-    if (media.imageBlob && !media.imageId) media.imageId = await putCover(media.imageBlob);
+    const kind = media.postType;
+    const putImg = async (blob, k) => { const r = await fetch(`/api/media?kind=${k}&name=${k}.jpg`, { method:'PUT', headers:{'Content-Type':'image/jpeg'}, body: blob }); const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Couldn\'t prepare a photo'); return j.id; };
+    let videoId = null, photoIds = [];
+    if (kind === 'video') {
+      videoId = media.videoId || await media.uploadPromise;
+      if (!videoId) throw new Error('The video is not ready yet.');
+      if (media.frameBlob && !media.frameId) media.frameId = await putImg(media.frameBlob, 'cover');
+      if (media.imageBlob && !media.imageId) media.imageId = await putImg(media.imageBlob, 'cover');
+    }
+    if (kind === 'photo') {
+      for (const ph of media.photos) if (!ph.id) { btn.querySelector('span').textContent = 'Preparing photos…'; ph.id = await putImg(ph.blob, 'photo'); }
+      photoIds = media.photos.map(ph => ph.id);
+    }
     const captions = {}; PLATFORMS.forEach(p => captions[p.id] = finalCaption(p.id));
     const body = {
-      videoId, videoMime: guessMime(media.file), duration: media.duration,
-      coverFrameId: media.frameBlob ? media.frameId : null, coverImageId: media.imageBlob ? media.imageId : null, coverFrameMs: media.coverFrameMs,
+      postType: kind, photoIds, altText: $('#altText').value.trim(),
+      videoMime: media.file ? guessMime(media.file) : null, duration: media.duration,
+      coverFrameId: kind === 'video' && media.frameBlob ? media.frameId : null, coverImageId: kind === 'video' && media.imageBlob ? media.imageId : null, coverFrameMs: media.coverFrameMs,
       coverPick: Object.fromEntries(CP_APPS.map(([pid]) => [pid, coverPickFor(pid)])), coverId: (media.imageBlob && media.imageId) || (media.frameBlob && media.frameId) || null,
       orientation: orientation(), caption: $('#caption').value, captions, title: ytTitle(),
       targets: activeSel().map(k => { const [clientId, platform] = k.split(':'); return { clientId, platform }; }),
@@ -1263,7 +1456,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) idle
 // ================= accounts =================
 function renderAccounts() {
   const c = state.configured, missing = [];
-  if (!c.youtube) missing.push('YouTube'); if (!c.tiktok) missing.push('TikTok'); if (!c.meta) missing.push('Facebook/Instagram');
+  const inUse = p => state.clients.some(cl => usesP(cl, p));
+  if (!c.youtube && inUse('youtube')) missing.push('YouTube'); if (!c.tiktok && inUse('tiktok')) missing.push('TikTok'); if (!c.meta && (inUse('facebook') || inUse('instagram'))) missing.push('Facebook/Instagram');
+  if (!c.linkedin && inUse('linkedin')) missing.push('LinkedIn'); if (!c.threads && inUse('threads')) missing.push('Threads'); if (!c.x && inUse('x')) missing.push('X');
   $('#setupNote').innerHTML = missing.length ? `<div class="note warn" style="margin-bottom:16px">Finish <a href="#" data-goto="setup">Setup</a> for <b>${missing.join(', ')}</b> before connecting those accounts.</div>` : '';
   bindGoto($('#setupNote'));
   $('#acctList').innerHTML = state.clients.length ? state.clients.map(cl => `
@@ -1273,7 +1468,7 @@ function renderAccounts() {
         <input type="text" value="${esc(cl.name)}" data-act="rename" title="Click to rename" style="background:none;border:1px solid transparent;font-weight:700;font-size:16px;padding:4px 6px">
         <button class="btn small ghost danger icon" data-act="delete" title="Remove brand">${icon('trash','sm')}</button>
       </div>
-      ${[['youtube','YouTube','youtube'],['tiktok','TikTok','tiktok'],['meta','Facebook + Instagram','meta']].filter(([key]) => key === 'meta' ? usesP(cl, 'facebook') || usesP(cl, 'instagram') : usesP(cl, key)).map(([key,lab,auth]) => {
+      ${[['youtube','YouTube','youtube'],['tiktok','TikTok','tiktok'],['meta','Facebook + Instagram','meta'],['linkedin','LinkedIn','linkedin'],['threads','Threads','threads'],['x','X','x']].filter(([key]) => key === 'meta' ? usesP(cl, 'facebook') || usesP(cl, 'instagram') : usesP(cl, key)).map(([key,lab,auth]) => {
         const conn = key === 'meta' ? cl.connections.facebook : cl.connections[key];
         const sub = key === 'meta' && conn.connected ? `FB: ${esc(conn.name)} · IG: ${cl.connections.instagram.connected ? '@' + esc(cl.connections.instagram.name) : '<span style="color:var(--warn)">not linked</span>'}` : (conn.connected ? esc(conn.name) : 'Not connected');
         const badge = key === 'meta' ? `<span class="badge b-facebook">${ICONS.facebook}</span><span class="badge b-instagram" style="margin-left:-14px;border:2px solid var(--panel)">${ICONS.instagram}</span>` : `<span class="badge b-${key}">${ICONS[key]}</span>`;
@@ -1282,6 +1477,7 @@ function renderAccounts() {
         </div>`;
       }).join('')}
       <div class="uses"><span class="small muted">Apps this brand uses:</span>${ORDER.map(p => `<button class="usechip ${usesP(cl, p) ? 'on' : ''}" data-act="use" data-p="${p}" title="${usesP(cl, p) ? 'Click if ' + esc(cl.name) + ' doesn\'t use ' + PLATFORMS.find(x => x.id === p).label : 'Turn ' + PLATFORMS.find(x => x.id === p).label + ' back on'}"><span class="badge b-${p}">${ICONS[p]}</span>${PLATFORMS.find(x => x.id === p).label}${usesP(cl, p) ? icon('check','sm') : ''}</button>`).join('')}</div>
+      ${cl.linkedinAuthors.length > 1 && usesP(cl, 'linkedin') ? `<div style="margin-top:8px"><label class="f" style="font-size:12px">LinkedIn: post as</label><select data-act="liauthor">${cl.linkedinAuthors.map(a => `<option value="${esc(a.urn)}" ${a.urn === cl.linkedinAuthor ? 'selected' : ''}>${esc(a.name)}${a.kind === 'org' ? ' (Company Page)' : ' (your profile)'}</option>`).join('')}</select></div>` : ''}
       ${cl.metaPages.length > 1 ? `<div style="margin-top:8px"><label class="f" style="font-size:12px">Facebook Page to post to</label><select data-act="page">${cl.metaPages.map(p => `<option value="${p.id}" ${p.id===cl.selectedPageId?'selected':''}>${esc(p.name)}${p.ig?` (IG @${esc(p.ig)})`:''}</option>`).join('')}</select></div>` : ''}
     </div>`).join('') : `<div class="card empty"><div class="eic">${icon('link')}</div>No brands yet. Click <b>Add client</b> to start.</div>`;
   $$('#acctList [data-act]').forEach(el => {
@@ -1292,6 +1488,7 @@ function renderAccounts() {
     if (act === 'delete') el.onclick = async () => { if (await confirmBox('Remove this brand?', 'Its saved logins are removed from the Hub. Posts already published stay live.', 'Remove', true)) api('/api/clients', { action:'delete', id }).then(after); };
     if (act === 'disconnect') el.onclick = () => api('/api/disconnect', { clientId:id, platform: el.dataset.p }).then(after);
     if (act === 'page') el.onchange = () => api('/api/select-page', { clientId:id, pageId: el.value }).then(after);
+    if (act === 'liauthor') el.onchange = () => api('/api/select-author', { clientId:id, urn: el.value }).then(after);
     if (act === 'connect') el.onclick = () => connect(id, el.dataset.p);
     if (act === 'use') el.onclick = () => {
       const cl = state.clients.find(x => x.id === id), p = el.dataset.p;
@@ -1367,6 +1564,36 @@ function stepsDef() {
       <div><label class="f">Login configuration ID <span class="muted">(Facebook Login for Business → Configurations)</span></label><input type="text" id="sMCfg" value="${esc(s.meta.configId || '')}" placeholder="Optional"></div>
       <div><label class="f">Graph API version <span class="muted">(leave as is)</span></label><input type="text" id="sGraph" value="${esc(s.graphVersion || 'v25.0')}"></div></div>
       <button class="btn primary" data-save="meta" style="margin-top:12px">Save Meta keys</button>` },
+    { id:'linkedin', title:'Connect LinkedIn', desc:'A free LinkedIn developer app — paste 2 keys', done: state.configured.linkedin, body:`
+      <ol>
+        <li>Open <a href="https://www.linkedin.com/developers/apps" target="_blank" rel="noopener">LinkedIn Developers → My apps</a> → your <b>OIM SOCIAL HUB</b> app (or <b>Create app</b>, linked to your Company Page).</li>
+        <li><b>Products</b> tab: request <b>Share on LinkedIn</b> and <b>Sign In with LinkedIn using OpenID Connect</b> (both are instant).</li>
+        <li><b>Auth</b> tab → <b>Authorized redirect URLs</b> → add:${copyRow(s.relayUri || 'https://ocean-in-motion.com/auth/relay/')}</li>
+        <li>Paste the <b>Client ID</b> and <b>Primary Client Secret</b> from the Auth tab below.</li>
+      </ol>
+      <div class="opts" style="margin-top:0"><div><label class="f">Client ID</label><input type="text" id="sLId" value="${esc((s.linkedin || {}).clientId || '')}"></div><div><label class="f">Client secret</label><input type="password" id="sLSec" value="${esc((s.linkedin || {}).clientSecret || '')}"></div>
+      <label class="check" style="grid-column:1/-1"><input type="checkbox" id="sLPages" ${(s.linkedin || {}).pages ? 'checked' : ''}> Also post as Company Pages <span class="muted">(only after LinkedIn approves the Community Management API for this app)</span></label></div>
+      <button class="btn primary" data-save="linkedin" style="margin-top:12px">Save LinkedIn keys</button>
+      <p class="muted small">LinkedIn logins last 60 days; the Hub reminds you to reconnect.</p>` },
+    { id:'threads', title:'Connect Threads', desc:'Add Threads to your Meta app — paste 2 keys', done: state.configured.threads, body:`
+      <ol>
+        <li>Open your app at <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">Meta for Developers</a> → <b>Use cases</b> → <b>Add use case</b> → <b>Access the Threads API</b>.</li>
+        <li>In that use case, turn on <code>threads_basic</code> and <code>threads_content_publish</code>.</li>
+        <li><b>Settings</b> (in the Threads use case) → <b>Redirect Callback URLs</b>, and also the Uninstall and Delete callback boxes → paste:${copyRow(s.relayUri || 'https://ocean-in-motion.com/auth/relay/')}</li>
+        <li><b>App roles → Roles → Add people → Threads Tester</b>: add each brand's Threads account, then accept in the Threads app (Settings → Account → Website permissions → Invites).</li>
+        <li>Paste the <b>Threads app ID</b> and <b>Threads app secret</b> (shown in the Threads use case settings — they're different from the Facebook ones) below.</li>
+      </ol>
+      <div class="opts" style="margin-top:0"><div><label class="f">Threads app ID</label><input type="text" id="sThId" value="${esc((s.threads || {}).appId || '')}"></div><div><label class="f">Threads app secret</label><input type="password" id="sThSec" value="${esc((s.threads || {}).appSecret || '')}"></div></div>
+      <button class="btn primary" data-save="threads" style="margin-top:12px">Save Threads keys</button>` },
+    { id:'x', title:'Connect X', desc:'An X developer app with pay-per-use credits — paste 2 keys', done: state.configured.x, body:`
+      <ol>
+        <li>Open the <a href="https://console.x.com" target="_blank" rel="noopener">X Developer Console</a> and sign in. Create an app named <b>OIM SOCIAL HUB</b>.</li>
+        <li><b>User authentication settings</b> → <b>Set up</b>: permissions <b>Read and write</b>, type <b>Web App (confidential client)</b>, Website <code>https://ocean-in-motion.com</code>, Callback URI:${copyRow(s.relayUri || 'https://ocean-in-motion.com/auth/relay/')}</li>
+        <li><b>Keys and tokens</b> → <b>OAuth 2.0 Client ID and Client Secret</b> → paste them below.</li>
+        <li><b>Billing</b>: buy credits and set a monthly spending limit. Each post costs about 1.5¢ (20¢ with a link).</li>
+      </ol>
+      <div class="opts" style="margin-top:0"><div><label class="f">OAuth 2.0 Client ID</label><input type="text" id="sXId" value="${esc((s.x || {}).clientId || '')}"></div><div><label class="f">Client secret</label><input type="password" id="sXSec" value="${esc((s.x || {}).clientSecret || '')}"></div></div>
+      <button class="btn primary" data-save="x" style="margin-top:12px">Save X keys</button>` },
     { id:'clients', title:'Connect your accounts', desc:'Name each brand and sign in to its accounts', done: anyConn, body:`
       <ol>
         <li>Go to <a href="#" data-goto="accounts">Accounts</a>. Click a name to rename it and pick a color.</li>
@@ -1428,6 +1655,9 @@ function renderSetup() {
     const g = b.dataset.save, body = {};
     if (g === 'google') body.google = { clientId: $('#sGId').value, clientSecret: $('#sGSec').value };
     if (g === 'tiktok') body.tiktok = { clientKey: $('#sTId').value, clientSecret: $('#sTSec').value };
+    if (g === 'linkedin') body.linkedin = { clientId: $('#sLId').value, clientSecret: $('#sLSec').value, pages: $('#sLPages').checked };
+    if (g === 'threads') body.threads = { appId: $('#sThId').value, appSecret: $('#sThSec').value };
+    if (g === 'x') body.x = { clientId: $('#sXId').value, clientSecret: $('#sXSec').value };
     if (g === 'meta') { body.meta = { appId: $('#sMId').value, appSecret: $('#sMSec').value, configId: $('#sMCfg').value }; body.graphVersion = $('#sGraph').value; }
     await api('/api/settings', body); toast('Saved');
     openStep = null; await refresh(); await loadSettingsIntoSetup();

@@ -10,7 +10,10 @@
 - **Calm, step-by-step page.** Create post is six short steps (Video, Where to post, Caption, Hashtags, Cover, App settings). One opens at a time; the others fold up into a one-line summary, and you can open any of them whenever you like. Checks only show what needs fixing.
 - **One page per client.** Each client has its own tab at the top of Create post, with its own video, caption, hashtags and accounts. A post only ever goes to the client whose tab you're on, so nothing gets mixed up. Each tab keeps its own draft, even after closing the Hub.
 - **Turn apps off per client.** If a client doesn't use TikTok (or any app), switch it off under Accounts → "Apps this brand uses." It disappears from that client's page, and you can turn it back on anytime.
-- **Each client keeps their own logins**: YouTube, TikTok, and Facebook + Instagram.
+- **Each client keeps their own logins**: YouTube, TikTok, Facebook + Instagram, LinkedIn, Threads and X.
+- **Video, photos or text.** Pick at the top of step 1. **Photos** (up to 20, posted as a carousel/album) go to Instagram, Facebook, LinkedIn, Threads and X. **Text-only** posts go to Facebook, LinkedIn, Threads and X. YouTube only takes videos, and TikTok photo posts need TikTok's approval first.
+- **Photo editor built in.** Click any photo to crop (Square, Portrait 4:5, Story 9:16, Wide), zoom, rotate, flip, adjust brightness/contrast/saturation/warmth, and add text with your choice of font, size, color, bold, italic, underline, alignment, a box behind it and a soft shadow. **Text cards** turn words into an image with a colored background — the way to get real fonts and colors into a post.
+- **Bold, italic and underline in captions.** Select words and click a style button. Apps don't allow real formatting in captions, so these use "styled letters" that show up everywhere. Screen readers and search can't read them, so keep them to a few words.
 - **Rotation without quality loss.** Rotate a sideways video and the Hub only changes the file's orientation flag, so the video itself is untouched. You can also force **Vertical 9:16** or **Horizontal 16:9**.
 - **Covers:** pick a frame from the video, upload your own image, or both, and choose which one each app uses. For example: frame on TikTok and YouTube, image on Instagram and Facebook. TikTok only allows a frame.
 - **Hashtags that register.** It cleans up tags (removes spaces and symbols that break links) and follows each app's limits. Instagram allows 5, TikTok shows a 5 cap, and YouTube ignores *all* hashtags if there are more than 60. Save hashtag sets for each client; each tab only shows that client's sets.
@@ -99,6 +102,14 @@ When you connect a channel, Google will say *"Google hasn't verified this app."*
 4. Each client's Instagram must be a **Business or Creator** account that's **linked to their Facebook Page**.
 5. Copy the **App ID** and **App secret** (from **App settings → Basic**) into **Setup → step 5** and click Save.
 6. If your app has **Facebook Login for Business** in the left menu, open **Configurations → Create configuration**: General, **User access token**, and tick instagram_basic, instagram_content_publish, pages_manage_posts, pages_read_engagement, pages_show_list and business_management. Paste the **Configuration ID** into the same Setup step and click Save.
+
+## Step 6b: LinkedIn, Threads and X (optional)
+The **Setup** tab has a step for each with copy buttons.
+- **LinkedIn:** a LinkedIn developer app with *Share on LinkedIn* and *Sign In with LinkedIn using OpenID Connect*. Redirect URL: `https://ocean-in-motion.com/auth/relay/`. Posting as a **Company Page** needs LinkedIn to approve the *Community Management API* for the app; until then posts go on your personal profile. LinkedIn logins last 60 days, and the Hub warns you before one runs out.
+- **Threads:** add the *Access the Threads API* use case to your Meta app. Photos and videos reach Threads through the brand's Facebook Page, so connect Facebook for that brand too.
+- **X:** X has no free plan. Buy credits in the X Developer Console; a post costs about 1.5¢, or 20¢ with a link.
+
+LinkedIn, Threads and X only send logins to a secure (https) address, so they go through a tiny page at `ocean-in-motion.com/auth/relay/` that sends you straight back to your Hub. Nothing is stored there.
 
 ## Step 7: Connect your clients
 1. Open the **Accounts** tab. Click each client's name to rename it, and click the color dot to pick a color.

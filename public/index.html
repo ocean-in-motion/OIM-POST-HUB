@@ -49,9 +49,25 @@
       <div class="layout">
         <div class="stack">
           <div class="card step" data-step="video">
-            <button class="stephead" type="button" aria-expanded="false"><span class="n">1</span><span class="stt">Video</span><span class="sum" data-sum="video"></span><i data-i="chevDown" class="chev"></i></button>
+            <button class="stephead" type="button" aria-expanded="false"><span class="n">1</span><span class="stt" id="step1Title">Video</span><span class="sum" data-sum="video"></span><i data-i="chevDown" class="chev"></i></button>
             <div class="stepbody">
+              <div class="row" style="margin-bottom:14px"><span class="small muted">What are you posting?</span><div class="seg" id="postType"><button data-v="video" class="on" type="button"><i data-i="film" class="sm"></i>Video</button><button data-v="photo" type="button"><i data-i="image" class="sm"></i>Photos</button><button data-v="text" type="button"><i data-i="type" class="sm"></i>Text</button></div></div>
               <span class="hidden" id="vidName"></span>
+              <div id="photoArea" class="hidden">
+                <div class="drop" id="photoDrop">
+                  <div class="big"><i data-i="image"></i></div>
+                  <b>Drop photos here</b>
+                  <span class="muted small">or click to choose · up to 20 · JPG, PNG or HEIC (Safari) · click a photo to edit it</span>
+                  <input type="file" id="photoInput" accept="image/*" multiple hidden>
+                </div>
+                <div class="pgrid" id="photoGrid"></div>
+                <div class="row" style="gap:6px;margin-top:10px"><button class="btn small" type="button" id="addPhotos"><i data-i="plus" class="sm"></i>Add photos</button><button class="btn small" type="button" id="addCard"><i data-i="type" class="sm"></i>Make a text card</button></div>
+                <label class="f" for="altText" style="margin-top:12px">Describe the photos <span class="muted">(optional · read aloud to people who can't see them, on LinkedIn)</span></label>
+                <input type="text" id="altText" maxlength="1000" placeholder="e.g. New water heater install in a Fayetteville garage">
+              </div>
+              <div id="textArea" class="hidden">
+                <div class="note" style="margin:0">Your caption <b>is</b> the post. Text-only posts go to Facebook, LinkedIn, Threads and X. Want it to stand out? <a href="#" id="textToCard">Turn it into a text card</a> (an image with your fonts and colors) and post it as a photo.</div>
+              </div>
               <div class="drop" id="drop">
                 <div class="big"><i data-i="upload"></i></div>
                 <b>Drop your video here</b>
@@ -88,7 +104,7 @@
           <div class="card step" data-step="caption">
             <button class="stephead" type="button" aria-expanded="false"><span class="n">3</span><span class="stt">Caption</span><span class="sum" data-sum="caption"></span><i data-i="chevDown" class="chev"></i></button>
             <div class="stepbody">
-              <div class="row captools" style="gap:6px;margin-bottom:12px"><button class="btn small" id="pasteBtn" title="Paste what you copied into the caption"><i data-i="paste" class="sm"></i>Paste</button><select id="tplSelect" style="width:auto;padding:6px 8px;font-size:12.5px"><option value="">Insert template…</option></select><button class="btn small ghost" id="saveTpl">Save as template</button></div>
+              <div class="row captools" style="gap:6px;margin-bottom:12px"><button class="btn small" id="pasteBtn" title="Paste what you copied into the caption"><i data-i="paste" class="sm"></i>Paste</button><span class="stylebar" id="styleBar" title="Select words in the caption, then click a style"><button type="button" class="tbtn" data-sty="bold" title="Bold">𝗕</button><button type="button" class="tbtn" data-sty="italic" title="Italic">𝘐</button><button type="button" class="tbtn" data-sty="bolditalic" title="Bold italic">𝘽</button><button type="button" class="tbtn" data-sty="underline" title="Underline">U̲</button><button type="button" class="tbtn" data-sty="strike" title="Strikethrough">S̶</button><button type="button" class="tbtn" data-sty="serifbold" title="Serif bold">𝐀</button><button type="button" class="tbtn" data-sty="script" title="Script">𝓐</button><button type="button" class="tbtn" data-sty="mono" title="Typewriter">𝙰</button><button type="button" class="tbtn" data-sty="plain" title="Back to plain text">Aa</button></span><select id="tplSelect" style="width:auto;padding:6px 8px;font-size:12.5px"><option value="">Insert template…</option></select><button class="btn small ghost" id="saveTpl">Save as template</button></div>
               <label class="f" for="title">Title <span class="muted">(YouTube &amp; Facebook · blank = first line of caption)</span></label>
             <input type="text" id="title" maxlength="100" placeholder="Video title">
             <div style="height:12px"></div>
@@ -113,6 +129,9 @@
               <label class="check"><input type="checkbox" class="tagOn" data-p="tiktok" checked> TikTok</label>
               <label class="check"><input type="checkbox" class="tagOn" data-p="instagram" checked> Instagram</label>
               <label class="check"><input type="checkbox" class="tagOn" data-p="facebook" checked> Facebook</label>
+              <label class="check"><input type="checkbox" class="tagOn" data-p="linkedin" checked> LinkedIn</label>
+              <label class="check"><input type="checkbox" class="tagOn" data-p="threads" checked> Threads</label>
+              <label class="check"><input type="checkbox" class="tagOn" data-p="x" checked> X</label>
             </div>
               <details class="mini"><summary>See what each app gets<i data-i="chevDown" class="chev"></i></summary><table class="tagplan" id="tagPlan"></table></details>
               <div class="stepnext"><button class="btn small primary" type="button" data-next="cover">Next: Cover<i data-i="chevR" class="sm"></i></button></div>
@@ -149,7 +168,7 @@
             <button class="stephead" type="button" aria-expanded="false"><span class="n">6</span><span class="stt">App settings</span><span class="sum" data-sum="options"></span><i data-i="chevDown" class="chev"></i></button>
             <div class="stepbody">
               <p class="small muted" style="margin:0 0 10px">Optional per-app settings. TikTok needs you to choose who can view each video.</p>
-              <details><summary><span class="badge xs b-youtube" data-ic="youtube"></span>YouTube options<i data-i="chevDown" class="chev"></i></summary>
+              <details id="ytDetails"><summary><span class="badge xs b-youtube" data-ic="youtube"></span>YouTube options<i data-i="chevDown" class="chev"></i></summary>
                 <div class="opts">
                   <div><label class="f">Visibility</label><select id="ytPrivacy"><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select></div>
                   <div><label class="f">Category</label><select id="ytCat"><option value="22">People &amp; Blogs</option><option value="24">Entertainment</option><option value="10">Music</option><option value="26">Howto &amp; Style</option><option value="2">Autos &amp; Vehicles</option><option value="17">Sports</option><option value="27">Education</option><option value="28">Science &amp; Tech</option><option value="19">Travel &amp; Events</option></select></div>
@@ -178,14 +197,23 @@
                 </div>
                 <p class="small muted" style="margin:10px 0 0">After you post, it may take a few minutes for the video to show up on the TikTok profile.</p>
               </details>
-              <details><summary><span class="badge xs b-instagram" data-ic="instagram"></span>Instagram options<i data-i="chevDown" class="chev"></i></summary>
+              <details id="igDetails"><summary><span class="badge xs b-instagram" data-ic="instagram"></span>Instagram options<i data-i="chevDown" class="chev"></i></summary>
                 <div class="opts">
                   <label class="check"><input type="checkbox" id="igFeed" checked> Also show the Reel in the main feed</label><div></div>
                   <div style="grid-column:1/-1"><label class="f">Collaborators <span class="muted">(up to 3 usernames, comma-separated — they get an invite)</span></label><input type="text" id="igCollab" placeholder="username1, username2"></div>
                 </div>
               </details>
-              <details><summary><span class="badge xs b-facebook" data-ic="facebook"></span>Facebook options<i data-i="chevDown" class="chev"></i></summary>
+              <details id="fbDetails"><summary><span class="badge xs b-facebook" data-ic="facebook"></span>Facebook options<i data-i="chevDown" class="chev"></i></summary>
                 <p class="small muted" style="margin:10px 0 0">Vertical videos up to 90 seconds post as <b>Reels</b>; horizontal or longer videos post as regular <b>video posts</b>. Change this with “Post as” under the video.</p>
+              </details>
+              <details id="liDetails"><summary><span class="badge xs b-linkedin" data-ic="linkedin"></span>LinkedIn<i data-i="chevDown" class="chev"></i></summary>
+                <p class="small muted" style="margin:10px 0 0">Posts publicly. To switch between your profile and a Company Page, use the “Post as” menu in Accounts. LinkedIn logins last 60 days — the Hub warns you before it runs out.</p>
+              </details>
+              <details id="thDetails"><summary><span class="badge xs b-threads" data-ic="threads"></span>Threads<i data-i="chevDown" class="chev"></i></summary>
+                <p class="small muted" style="margin:10px 0 0">Up to 500 characters and one topic tag (your first hashtag). Photos and videos go to Threads through the brand's Facebook Page, so Facebook needs to be connected too — nothing shows on the Page.</p>
+              </details>
+              <details id="xDetails"><summary><span class="badge xs b-x" data-ic="x"></span>X<i data-i="chevDown" class="chev"></i></summary>
+                <p class="small muted" style="margin:10px 0 0">X charges per post from your X developer credits: about <b>1.5¢</b> a post, or <b>20¢</b> if it has a link. 280 characters; up to 4 photos or one video (2 min 20 s).</p>
               </details>
             </div>
           </div>
@@ -283,6 +311,7 @@
 <div class="toast" id="toast"></div>
 <script src="/webauthn.js"></script>
 <script src="/emoji-data.js"></script>
+<script src="/editor.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

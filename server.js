@@ -37,7 +37,8 @@ const SESSION_HOURS = HOSTED ? 30 * 24 : IDLE_LOCK_MIN / 60;
 const owner = () => store.getUsers()[0] || null;
 const needsPinSetup = () => !HOSTED && (!owner() || (!owner().pinHash && !(owner().passkeys || []).length));
 const startSession = userId => ({ 'Set-Cookie': auth.sessionCookie(auth.createSession(userId, SESSION_HOURS), SECURE, HOSTED ? 30 : 1) });
-const PLATFORM_IDS = ['youtube', 'tiktok', 'instagram', 'facebook'];
+const PLATFORM_IDS = ['youtube', 'tiktok', 'instagram', 'facebook', 'linkedin', 'threads', 'x'];
+const TOKEN_KEY = p => (p === 'facebook' || p === 'instagram' ? 'meta' : p);
 
 const oauthStates = new Map(); // state -> { clientId, userId, platform, created }
 const liveJobs = new Map();
@@ -49,13 +50,16 @@ function settingsNow() {
   // Google, by Meta in development mode, and by TikTok's Desktop setting) — nothing to put on your website.
   s.redirectUri = HOSTED ? `${PUBLIC_URL}/auth/callback/` : `http://localhost:${PORT}/auth/callback/`;
   s.relayChecked = true;
+  // LinkedIn, Threads and X only send logins back to a secure web address, so they go through a tiny page on
+  // ocean-in-motion.com that forwards straight to this Hub (http://localhost:5757). Nothing is stored there.
+  s.relayUri = HOSTED ? s.redirectUri : (process.env.RELAY_URL || 'https://ocean-in-motion.com/auth/relay/');
   return s;
 }
 
 // ---------- cleanup: local copies older than 7 days, unless a scheduled post still needs them ----------
 function cleanupUploads() {
   try {
-    const keep = new Set(store.getQueue().flatMap(q => [q.payload.videoId, q.payload.coverId, q.payload.coverFrameId, q.payload.coverImageId]).filter(Boolean));
+    const keep = new Set(store.getQueue().flatMap(q => [q.payload.videoId, q.payload.coverId, q.payload.coverFrameId, q.payload.coverImageId, ...(q.payload.photoIds || [])]).filter(Boolean));
     for (const f of fs.readdirSync(UPLOAD_DIR)) {
       if (keep.has(f.replace(/\.meta\.json$/, '').replace(/\.ig\.mp4(\.part\.mp4)?$/, ''))) continue;
       const p = path.join(UPLOAD_DIR, f);
@@ -128,7 +132,12 @@ function publicState(user) {
         tiktok: t.tiktok ? { connected: true, name: t.tiktok.displayName || 'TikTok account' } : { connected: false },
         facebook: pg ? { connected: true, name: pg.name } : { connected: false },
         instagram: pg && pg.ig ? { connected: true, name: pg.ig.username || pg.ig.id } : { connected: false },
+        linkedin: t.linkedin ? { connected: true, name: ((t.linkedin.authors || []).find(a => a.urn === t.linkedin.authorUrn) || {}).name || t.linkedin.name || 'LinkedIn', expires: t.linkedin.expires_at || null } : { connected: false },
+        threads: t.threads ? { connected: true, name: t.threads.username ? '@' + t.threads.username : 'Threads account' } : { connected: false },
+        x: t.x ? { connected: true, name: t.x.username ? '@' + t.x.username : 'X account' } : { connected: false },
       },
+      linkedinAuthors: t.linkedin && t.linkedin.authors ? t.linkedin.authors.map(a => ({ urn: a.urn, name: a.name, kind: a.kind })) : [],
+      linkedinAuthor: t.linkedin ? t.linkedin.authorUrn : null,
       metaPages: meta && meta.pages ? meta.pages.map(p => ({ id: p.id, name: p.name, ig: p.ig ? p.ig.username : null })) : [],
       selectedPageId: pg ? pg.id : null,
     };
@@ -139,7 +148,9 @@ function publicState(user) {
     loginRequired: LOGIN_REQUIRED,
     idleLockMin: HOSTED ? null : IDLE_LOCK_MIN,
     clients,
-    configured: { youtube: !!(s.google.clientId && s.google.clientSecret), tiktok: !!(s.tiktok.clientKey && s.tiktok.clientSecret), meta: !!(s.meta.appId && s.meta.appSecret) },
+    configured: { youtube: !!(s.google.clientId && s.google.clientSecret), tiktok: !!(s.tiktok.clientKey && s.tiktok.clientSecret), meta: !!(s.meta.appId && s.meta.appSecret),
+      linkedin: !!(s.linkedin.clientId && s.linkedin.clientSecret), threads: !!(s.threads.appId && s.threads.appSecret), x: !!(s.x.clientId && s.x.clientSecret) },
+    relayUri: isAdmin(user) ? s.relayUri : undefined,
     hosted: HOSTED,
     igConverter: (require('./lib/igcopy').findTool() || {}).kind || null,
     redirectUri: isAdmin(user) ? s.redirectUri : undefined,
@@ -164,8 +175,11 @@ function persistHistory(job) {
 }
 
 function startJob(ownerId, payload, { scheduledFor } = {}) {
-  const videoPath = uploadPath(payload.videoId);
-  if (!payload.videoId || !fs.existsSync(videoPath)) throw new Error('Video not found — add the video again.');
+  const kind = ['photo', 'text'].includes(payload.postType) ? payload.postType : 'video';
+  const videoPath = kind === 'video' ? uploadPath(payload.videoId) : null;
+  if (kind === 'video' && (!payload.videoId || !fs.existsSync(videoPath))) throw new Error('Video not found — add the video again.');
+  const photos = kind === 'photo' ? (payload.photoIds || []).map(id => uploadPath(id)).filter(p => p && fs.existsSync(p)).map(p => ({ path: p, size: fs.statSync(p).size })) : [];
+  if (kind === 'photo' && !photos.length) throw new Error('Photos not found — add them again.');
   const exists = id => { const p = id && uploadPath(id); return p && fs.existsSync(p) ? p : null; };
   let frame = exists(payload.coverFrameId), image = exists(payload.coverImageId), pick = payload.coverPick || {};
   if (!frame && !image && payload.coverId) { // posts scheduled before frame + image covers existed
@@ -186,7 +200,8 @@ function startJob(ownerId, payload, { scheduledFor } = {}) {
   liveJobs.set(job.id, job);
   persistHistory(job);
   runJob(job, {
-    videoPath, videoMime: payload.videoMime || 'video/mp4', videoSize: fs.statSync(videoPath).size,
+    kind, photos, altText: String(payload.altText || '').slice(0, 1000),
+    videoPath, videoMime: payload.videoMime || 'video/mp4', videoSize: videoPath ? fs.statSync(videoPath).size : 0,
     covers: { frame, image }, coverPick: pick,
     coverFrameMs: Math.max(0, Math.round(Number(payload.coverFrameMs) || 0)),
     caption: String(payload.caption || ''), captions: payload.captions || {}, title: String(payload.title || ''),
@@ -196,7 +211,7 @@ function startJob(ownerId, payload, { scheduledFor } = {}) {
 }
 async function runJob(job, media) {
   const queue = [...job.targets];
-  const label = { youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook' };
+  const label = { youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook', linkedin: 'LinkedIn', threads: 'Threads', x: 'X' };
   await Promise.all(Array.from({ length: 3 }, async () => {
     while (queue.length) {
       const target = queue.shift();
@@ -358,6 +373,7 @@ async function handle(req, res) {
     if (p === '/' || p === '/index.html') return serveFile(res, '/index.html');
     if (p === '/app.js' && req.method === 'GET') return serveFile(res, '/app.js');
     if (p === '/emoji-data.js' && req.method === 'GET') return serveFile(res, '/emoji-data.js');
+    if (p === '/editor.js' && req.method === 'GET') return serveFile(res, '/editor.js');
 
     if (p === '/api/state' && req.method === 'GET') return send(res, 200, publicState(user));
     if (p === '/api/auth/ping' && req.method === 'POST') {
@@ -414,7 +430,7 @@ async function handle(req, res) {
       }
       if (b.action === 'platforms') { // which apps this brand doesn't use (hidden, logins kept)
         const c = clients.find(c => c.id === b.id && c.ownerId === user.id);
-        if (c) c.off = (Array.isArray(b.off) ? b.off : []).filter(x => ['youtube', 'tiktok', 'instagram', 'facebook'].includes(x));
+        if (c) c.off = (Array.isArray(b.off) ? b.off : []).filter(x => PLATFORM_IDS.includes(x));
       }
       if (b.action === 'delete') {
         if (!admin) return forbid();
@@ -428,7 +444,7 @@ async function handle(req, res) {
       const { clientId, platform } = await readJson(req);
       if (!ownsClient(user, clientId)) return forbid();
       const t = store.getTokens();
-      if (t[clientId]) { delete t[clientId][platform === 'facebook' || platform === 'instagram' ? 'meta' : platform]; store.saveTokens(t); }
+      if (t[clientId]) { delete t[clientId][TOKEN_KEY(platform)]; store.saveTokens(t); }
       return send(res, 200, publicState(user));
     }
     if (p === '/api/select-page' && req.method === 'POST') {
@@ -436,6 +452,14 @@ async function handle(req, res) {
       if (!ownsClient(user, clientId)) return forbid();
       const t = store.getTokens();
       if (t[clientId] && t[clientId].meta && t[clientId].meta.pages.some(pg => pg.id === pageId)) { t[clientId].meta.selectedPageId = pageId; store.saveTokens(t); }
+      return send(res, 200, publicState(user));
+    }
+
+    if (p === '/api/select-author' && req.method === 'POST') { // LinkedIn: post as you or as a Company Page
+      const { clientId, urn } = await readJson(req);
+      if (!ownsClient(user, clientId)) return forbid();
+      const t = store.getTokens(), li = t[clientId] && t[clientId].linkedin;
+      if (li && (li.authors || []).some(a => a.urn === urn)) { li.authorUrn = urn; store.saveTokens(t); }
       return send(res, 200, publicState(user));
     }
 
@@ -449,6 +473,10 @@ async function handle(req, res) {
         google: { clientId: s.google.clientId, clientSecret: mask(s.google.clientSecret) },
         tiktok: { clientKey: s.tiktok.clientKey, clientSecret: mask(s.tiktok.clientSecret) },
         meta: { appId: s.meta.appId, appSecret: mask(s.meta.appSecret), configId: s.meta.configId || '' },
+        linkedin: { clientId: s.linkedin.clientId, clientSecret: mask(s.linkedin.clientSecret), pages: !!s.linkedin.pages },
+        threads: { appId: s.threads.appId, appSecret: mask(s.threads.appSecret) },
+        x: { clientId: s.x.clientId, clientSecret: mask(s.x.clientSecret) },
+        relayUri: s.relayUri,
       });
     }
     if (p === '/api/settings' && req.method === 'POST') {
@@ -457,7 +485,8 @@ async function handle(req, res) {
       const s = store.getSettings();
       const keep = (oldV, newV) => (newV === undefined || (typeof newV === 'string' && newV.includes('•••••')) ? oldV : String(newV).trim());
       if (b.graphVersion && /^v\d+\.\d+$/.test(b.graphVersion.trim())) s.graphVersion = b.graphVersion.trim();
-      for (const [group, fields] of Object.entries({ google: ['clientId', 'clientSecret'], tiktok: ['clientKey', 'clientSecret'], meta: ['appId', 'appSecret', 'configId'] })) {
+      if (b.linkedin && typeof b.linkedin.pages === 'boolean') s.linkedin.pages = b.linkedin.pages;
+      for (const [group, fields] of Object.entries({ google: ['clientId', 'clientSecret'], tiktok: ['clientKey', 'clientSecret'], meta: ['appId', 'appSecret', 'configId'], linkedin: ['clientId', 'clientSecret'], threads: ['appId', 'appSecret'], x: ['clientId', 'clientSecret'] })) {
         if (!b[group]) continue;
         for (const f of fields) s[group][f] = keep(s[group][f], b[group][f]);
       }
@@ -520,16 +549,16 @@ async function handle(req, res) {
     }
 
     // ---- OAuth ----
-    const authStart = p.match(/^\/auth\/(youtube|tiktok|meta)\/start$/);
+    const authStart = p.match(/^\/auth\/(youtube|tiktok|meta|linkedin|threads|x)\/start$/);
     if (authStart && req.method === 'GET') {
       const platform = authStart[1];
       const clientId = url.searchParams.get('client');
       if (!ownsClient(user, clientId)) return send(res, 400, page('Unknown account', 'Pick one of your brands first.', false));
       const state = crypto.randomBytes(16).toString('hex');
       const codeVerifier = crypto.randomBytes(48).toString('base64url');
-      const codeChallenge = crypto.createHash('sha256').update(codeVerifier).digest('hex'); // TikTok desktop PKCE uses hex
+      const codeChallenge = crypto.createHash('sha256').update(codeVerifier).digest(platform === 'x' ? 'base64url' : 'hex'); // TikTok desktop PKCE uses hex
       oauthStates.set(state, { clientId, userId: user.id, platform, created: Date.now(), codeVerifier });
-      try { res.writeHead(302, { Location: platforms.authUrl(platform, settingsNow(), state, platform === 'tiktok' && !HOSTED ? { codeChallenge } : {}) }); return res.end(); }
+      try { res.writeHead(302, { Location: platforms.authUrl(platform, settingsNow(), state, (platform === 'tiktok' && !HOSTED) || platform === 'x' ? { codeChallenge } : {}) }); return res.end(); }
       catch (e) { return send(res, 400, page('Setup needed', escapeHtml(e.message), false)); }
     }
     if ((p === '/auth/callback' || p === '/auth/callback/') && req.method === 'GET') {
@@ -539,23 +568,23 @@ async function handle(req, res) {
       oauthStates.delete(state);
       const err = url.searchParams.get('error_description') || url.searchParams.get('error');
       if (err) return send(res, 400, page('Login cancelled', escapeHtml(err), false));
-      const result = await platforms.exchangeCode(entry.platform, settingsNow(), url.searchParams.get('code'), entry.platform === 'tiktok' && !HOSTED ? { codeVerifier: entry.codeVerifier } : {});
+      const result = await platforms.exchangeCode(entry.platform, settingsNow(), url.searchParams.get('code'), (entry.platform === 'tiktok' && !HOSTED) || entry.platform === 'x' ? { codeVerifier: entry.codeVerifier } : {});
       // members: one Facebook Page (and its Instagram) only
       const t = store.getTokens();
       t[entry.clientId] = t[entry.clientId] || {};
       t[entry.clientId][entry.platform] = result;
       store.saveTokens(t);
-      const label = { youtube: 'YouTube', tiktok: 'TikTok', meta: 'Facebook + Instagram' }[entry.platform];
+      const label = { youtube: 'YouTube', tiktok: 'TikTok', meta: 'Facebook + Instagram', linkedin: 'LinkedIn', threads: 'Threads', x: 'X' }[entry.platform];
       return send(res, 200, page(`${label} connected`, 'You can close this tab.'));
     }
 
     // ---- media ----
     if (p === '/api/media' && req.method === 'PUT') {
-      const kind = url.searchParams.get('kind') === 'cover' ? 'cover' : 'video';
+      const kind = ['cover', 'photo'].includes(url.searchParams.get('kind')) ? url.searchParams.get('kind') : 'video';
       const name = (url.searchParams.get('name') || 'file').replace(/[^\w.\-]+/g, '_').slice(-80);
       let ext = path.extname(name).toLowerCase();
-      if (kind === 'cover') ext = '.jpg'; else if (!['.mp4', '.mov', '.m4v'].includes(ext)) ext = '.mp4';
-      const limit = kind === 'cover' ? 20 * 1048576 : MAX_UPLOAD;
+      if (kind !== 'video') ext = '.jpg'; else if (!['.mp4', '.mov', '.m4v'].includes(ext)) ext = '.mp4';
+      const limit = kind === 'video' ? MAX_UPLOAD : 30 * 1048576;
       if (Number(req.headers['content-length'] || 0) > limit) return send(res, 413, { error: `That file is bigger than this Hub allows (${Math.round(limit / 1048576)} MB).` });
       const id = `${kind}_${Date.now()}_${crypto.randomBytes(6).toString('hex')}${ext}`;
       const dest = uploadPath(id);
@@ -573,7 +602,7 @@ async function handle(req, res) {
     }
     if (p.startsWith('/media/') && req.method === 'GET') {
       const id = p.slice(7);
-      if (!id.startsWith('cover_') || !ownsUpload(user, id)) return send(res, 404, 'Not found');
+      if (!/^(cover|photo)_/.test(id) || !ownsUpload(user, id)) return send(res, 404, 'Not found');
       res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400', ...SECURITY_HEADERS });
       return fs.createReadStream(uploadPath(id)).pipe(res);
     }
@@ -590,9 +619,15 @@ async function handle(req, res) {
     // ---- publish / schedule ----
     if (p === '/api/publish' && req.method === 'POST') {
       const b = await readJson(req);
-      if (!ownsUpload(user, b.videoId)) return send(res, 400, { error: 'Video not found — add the video again.' });
+      b.postType = ['photo', 'text'].includes(b.postType) ? b.postType : 'video';
+      if (b.postType === 'video' && !ownsUpload(user, b.videoId)) return send(res, 400, { error: 'Video not found — add the video again.' });
+      if (b.postType === 'photo') {
+        b.photoIds = (Array.isArray(b.photoIds) ? b.photoIds : []).filter(id => /^photo_/.test(String(id)) && ownsUpload(user, id)).slice(0, 20);
+        if (!b.photoIds.length) return send(res, 400, { error: 'Photos not found — add them again.' });
+      }
+      const NO = { photo: ['youtube', 'tiktok'], text: ['youtube', 'tiktok', 'instagram'] }[b.postType] || [];
       for (const k of ['coverId', 'coverFrameId', 'coverImageId']) if (b[k] && !ownsUpload(user, b[k])) b[k] = null;
-      b.targets = (b.targets || []).filter(t => ownsClient(user, t.clientId) && PLATFORM_IDS.includes(t.platform));
+      b.targets = (b.targets || []).filter(t => ownsClient(user, t.clientId) && PLATFORM_IDS.includes(t.platform) && !NO.includes(t.platform));
       { const cl = store.getClients(); b.targets = b.targets.filter(t => !((cl.find(c => c.id === t.clientId) || {}).off || []).includes(t.platform)); }
       const seen = new Set(); b.targets = b.targets.filter(t => { const k = t.clientId + t.platform; if (seen.has(k)) return false; seen.add(k); return true; });
       if (!b.targets.length) return send(res, 400, { error: 'Pick at least one account to post to.' });
