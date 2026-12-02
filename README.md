@@ -135,6 +135,11 @@ You'll get a notification for every post the Hub makes, whether you posted from 
 8. Click **Post**. You'll see progress for each account and hear a ding when it's done. Links to the live posts appear in the **Calendar**. Use its **List** view if you want a plain list.
 
 
+
+### Stop or restart the Hub
+- **Stop Social Hub (Mac / Windows):** stops the Hub right now, including the background copy. It still starts again the next time you log in.
+- **Start Social Hub (Mac / Windows):** starts it again. If Run at Startup is on, it starts the quiet background copy and you can close the window.
+
 ### Instagram's size limit
 Instagram's publishing API only accepts videos up to 1080×1920 (1920 px wide) and 25 Mbps. When your video is bigger (4K, for example), the Hub makes **one** copy just for Instagram at 1080p and about 23 Mbps, the most Instagram accepts. YouTube, TikTok and Facebook always get your untouched original. The copy uses ffmpeg if it's installed (best quality; on a Mac: `brew install ffmpeg`), otherwise the converter built into macOS.
 

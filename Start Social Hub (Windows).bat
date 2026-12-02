@@ -14,6 +14,15 @@ if not errorlevel 1 (
   start "" http://localhost:5757
   exit /b
 )
+rem If Run at Startup is on, start the quiet background copy (no window to keep open).
+set "VBS=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\OIM SOCIAL HUB.vbs"
+if exist "%VBS%" (
+  wscript "%VBS%"
+  timeout /t 3 /nobreak >nul
+  echo   OIM SOCIAL HUB is running in the background - you can close this window.
+  start "" http://localhost:5757
+  exit /b
+)
 start "" http://localhost:5757
 node server.js
 pause

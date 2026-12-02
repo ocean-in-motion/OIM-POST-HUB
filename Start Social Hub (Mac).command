@@ -13,5 +13,14 @@ if curl -s -o /dev/null --max-time 1 http://localhost:5757/healthz; then
   open http://localhost:5757
   exit 0
 fi
+# If Run at Startup is on, start the quiet background copy (no window to keep open).
+PLIST="$HOME/Library/LaunchAgents/com.oim.socialhub.plist"
+if [ -f "$PLIST" ]; then
+  launchctl unload "$PLIST" 2>/dev/null; launchctl load -w "$PLIST"
+  for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null --max-time 1 http://localhost:5757/healthz && break; sleep 1; done
+  echo "OIM SOCIAL HUB is running in the background — you can close this window."
+  open http://localhost:5757
+  exit 0
+fi
 (sleep 1 && open http://localhost:5757) &
 node server.js
