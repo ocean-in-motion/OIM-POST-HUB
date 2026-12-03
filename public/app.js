@@ -1537,7 +1537,7 @@ function stepsDef() {
         <li>Under <b>Clients</b> → <b>Create client</b> → <b>Web application</b>. Under <b>Authorized redirect URIs</b>, click <b>Add URI</b> and paste:${copyRow(R)}</li>
         <li>Paste the <b>Client ID</b> and <b>Client secret</b> below.</li>
       </ol>
-      <div class="opts" style="margin-top:0"><div><label class="f">Client ID</label><input type="text" id="sGId" value="${esc(s.google.clientId || '')}"></div><div><label class="f">Client secret</label><input type="password" id="sGSec" value="${esc(s.google.clientSecret || '')}"></div></div>
+      <div class="opts" style="margin-top:0"><div><label class="f">Client ID</label><input type="text" autocomplete="off" id="sGId" value="${esc(s.google.clientId || '')}"></div><div><label class="f">Client secret</label><input type="password" autocomplete="new-password" id="sGSec" value="${esc(s.google.clientSecret || '')}"></div></div>
       <button class="btn primary" data-save="google" style="margin-top:12px">Save YouTube keys</button>` },
     { id:'tiktok', title:'Connect TikTok', desc:'Create a free TikTok developer app and paste 2 keys', done: state.configured.tiktok, body:`
       <ol>
@@ -1548,7 +1548,7 @@ function stepsDef() {
         <li>Under <b>Scopes</b>, turn on <code>user.info.basic</code> and <code>video.publish</code>.</li>
         <li>Paste the <b>Client key</b> and <b>Client secret</b> below.</li>
       </ol>
-      <div class="opts" style="margin-top:0"><div><label class="f">Client key</label><input type="text" id="sTId" value="${esc(s.tiktok.clientKey || '')}"></div><div><label class="f">Client secret</label><input type="password" id="sTSec" value="${esc(s.tiktok.clientSecret || '')}"></div></div>
+      <div class="opts" style="margin-top:0"><div><label class="f">Client key</label><input type="text" autocomplete="off" id="sTId" value="${esc(s.tiktok.clientKey || '')}"></div><div><label class="f">Client secret</label><input type="password" autocomplete="new-password" id="sTSec" value="${esc(s.tiktok.clientSecret || '')}"></div></div>
       <button class="btn primary" data-save="tiktok" style="margin-top:12px">Save TikTok keys</button>
       <p class="muted small">Until TikTok approves the app, posts arrive as “Only me” — submit it for review once everything works.</p>` },
     { id:'meta', title:'Connect Facebook + Instagram (Meta)', desc:'One Meta app covers both — paste 2 keys', done: state.configured.meta, body:`
@@ -1560,8 +1560,8 @@ function stepsDef() {
         <li><b>App settings → Basic</b> → paste the <b>App ID</b> and <b>App secret</b> below.</li>
         <li>If your app shows <b>Facebook Login for Business</b>: open <b>Configurations → Create configuration</b> (User access token, with instagram_basic, instagram_content_publish, pages_manage_posts, pages_read_engagement, pages_show_list, business_management) and paste its <b>Configuration ID</b> below.</li>
       </ol>
-      <div class="opts" style="margin-top:0"><div><label class="f">App ID</label><input type="text" id="sMId" value="${esc(s.meta.appId || '')}"></div><div><label class="f">App secret</label><input type="password" id="sMSec" value="${esc(s.meta.appSecret || '')}"></div>
-      <div><label class="f">Login configuration ID <span class="muted">(Facebook Login for Business → Configurations)</span></label><input type="text" id="sMCfg" value="${esc(s.meta.configId || '')}" placeholder="Optional"></div>
+      <div class="opts" style="margin-top:0"><div><label class="f">App ID</label><input type="text" autocomplete="off" id="sMId" value="${esc(s.meta.appId || '')}"></div><div><label class="f">App secret</label><input type="password" autocomplete="new-password" id="sMSec" value="${esc(s.meta.appSecret || '')}"></div>
+      <div><label class="f">Login configuration ID <span class="muted">(Facebook Login for Business → Configurations)</span></label><input type="text" autocomplete="off" id="sMCfg" value="${esc(s.meta.configId || '')}" placeholder="Optional"></div>
       <div><label class="f">Graph API version <span class="muted">(leave as is)</span></label><input type="text" id="sGraph" value="${esc(s.graphVersion || 'v25.0')}"></div></div>
       <button class="btn primary" data-save="meta" style="margin-top:12px">Save Meta keys</button>` },
     { id:'linkedin', title:'Connect LinkedIn', desc:'A free LinkedIn developer app — paste 2 keys', done: state.configured.linkedin, body:`
@@ -1571,7 +1571,7 @@ function stepsDef() {
         <li><b>Auth</b> tab → <b>Authorized redirect URLs</b> → add:${copyRow(s.relayUri || 'https://ocean-in-motion.com/auth/relay/')}</li>
         <li>Paste the <b>Client ID</b> and <b>Primary Client Secret</b> from the Auth tab below.</li>
       </ol>
-      <div class="opts" style="margin-top:0"><div><label class="f">Client ID</label><input type="text" id="sLId" value="${esc((s.linkedin || {}).clientId || '')}"></div><div><label class="f">Client secret</label><input type="password" id="sLSec" value="${esc((s.linkedin || {}).clientSecret || '')}"></div>
+      <div class="opts" style="margin-top:0"><div><label class="f">Client ID</label><input type="text" autocomplete="off" id="sLId" value="${esc((s.linkedin || {}).clientId || '')}"></div><div><label class="f">Client secret</label><input type="password" autocomplete="new-password" id="sLSec" value="${esc((s.linkedin || {}).clientSecret || '')}"></div>
       <label class="check" style="grid-column:1/-1"><input type="checkbox" id="sLPages" ${(s.linkedin || {}).pages ? 'checked' : ''}> Also post as Company Pages <span class="muted">(only after LinkedIn approves the Community Management API for this app)</span></label></div>
       <button class="btn primary" data-save="linkedin" style="margin-top:12px">Save LinkedIn keys</button>
       <p class="muted small">LinkedIn logins last 60 days; the Hub reminds you to reconnect.</p>` },
@@ -1583,7 +1583,7 @@ function stepsDef() {
         <li><b>App roles → Roles → Add people → Threads Tester</b>: add each brand's Threads account, then accept in the Threads app (Settings → Account → Website permissions → Invites).</li>
         <li>Paste the <b>Threads app ID</b> and <b>Threads app secret</b> (shown in the Threads use case settings — they're different from the Facebook ones) below.</li>
       </ol>
-      <div class="opts" style="margin-top:0"><div><label class="f">Threads app ID</label><input type="text" id="sThId" value="${esc((s.threads || {}).appId || '')}"></div><div><label class="f">Threads app secret</label><input type="password" id="sThSec" value="${esc((s.threads || {}).appSecret || '')}"></div></div>
+      <div class="opts" style="margin-top:0"><div><label class="f">Threads app ID</label><input type="text" autocomplete="off" id="sThId" value="${esc((s.threads || {}).appId || '')}"></div><div><label class="f">Threads app secret</label><input type="password" autocomplete="new-password" id="sThSec" value="${esc((s.threads || {}).appSecret || '')}"></div></div>
       <button class="btn primary" data-save="threads" style="margin-top:12px">Save Threads keys</button>` },
     { id:'x', title:'Connect X', desc:'An X developer app with pay-per-use credits — paste 2 keys', done: state.configured.x, body:`
       <ol>
@@ -1592,7 +1592,7 @@ function stepsDef() {
         <li><b>Keys and tokens</b> → <b>OAuth 2.0 Client ID and Client Secret</b> → paste them below.</li>
         <li><b>Billing</b>: buy credits and set a monthly spending limit. Each post costs about 1.5¢ (20¢ with a link).</li>
       </ol>
-      <div class="opts" style="margin-top:0"><div><label class="f">OAuth 2.0 Client ID</label><input type="text" id="sXId" value="${esc((s.x || {}).clientId || '')}"></div><div><label class="f">Client secret</label><input type="password" id="sXSec" value="${esc((s.x || {}).clientSecret || '')}"></div></div>
+      <div class="opts" style="margin-top:0"><div><label class="f">OAuth 2.0 Client ID</label><input type="text" autocomplete="off" id="sXId" value="${esc((s.x || {}).clientId || '')}"></div><div><label class="f">Client secret</label><input type="password" autocomplete="new-password" id="sXSec" value="${esc((s.x || {}).clientSecret || '')}"></div></div>
       <button class="btn primary" data-save="x" style="margin-top:12px">Save X keys</button>` },
     { id:'clients', title:'Connect your accounts', desc:'Name each brand and sign in to its accounts', done: anyConn, body:`
       <ol>

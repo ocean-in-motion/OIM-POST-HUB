@@ -483,7 +483,8 @@ async function handle(req, res) {
       if (!admin) return forbid();
       const b = await readJson(req);
       const s = store.getSettings();
-      const keep = (oldV, newV) => (newV === undefined || (typeof newV === 'string' && newV.includes('•••••')) ? oldV : String(newV).trim());
+      // a blank or masked box keeps what's saved (browsers sometimes blank out key boxes on their own)
+      const keep = (oldV, newV) => (newV === undefined || newV === null || String(newV).trim() === '' || (typeof newV === 'string' && newV.includes('•••••')) ? oldV : String(newV).trim());
       if (b.graphVersion && /^v\d+\.\d+$/.test(b.graphVersion.trim())) s.graphVersion = b.graphVersion.trim();
       if (b.linkedin && typeof b.linkedin.pages === 'boolean') s.linkedin.pages = b.linkedin.pages;
       for (const [group, fields] of Object.entries({ google: ['clientId', 'clientSecret'], tiktok: ['clientKey', 'clientSecret'], meta: ['appId', 'appSecret', 'configId'], linkedin: ['clientId', 'clientSecret'], threads: ['appId', 'appSecret'], x: ['clientId', 'clientSecret'] })) {
