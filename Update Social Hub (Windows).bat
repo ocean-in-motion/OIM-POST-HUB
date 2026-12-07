@@ -14,6 +14,8 @@ if errorlevel 1 (
   pause
   exit /b
 )
+rem This is a Windows PC, so remove the Mac-only files the download brings along.
+del /q "%~dp0*.command" >nul 2>nul
 echo   Updated! Your PIN, accounts and history were kept.
 
 rem Restart a Hub that runs in the background (Run at Startup), so the update takes effect now.

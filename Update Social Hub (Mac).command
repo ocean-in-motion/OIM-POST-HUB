@@ -9,6 +9,7 @@ if ! curl -fsSL -o "$TMP/hub.zip" https://github.com/ocean-in-motion/OIM-POST-HU
 fi
 unzip -q "$TMP/hub.zip" -d "$TMP" && SRC="$(find "$TMP" -maxdepth 1 -type d -name 'OIM-POST-HUB-*' | head -1)"
 rsync -a --exclude data --exclude hub.log "$SRC"/ "$HUB"/
+rm -f "$HUB"/*.bat  # this is a Mac, so drop the Windows-only files the download brings along
 chmod +x "$HUB"/*.command; xattr -dr com.apple.quarantine "$HUB" 2>/dev/null
 rm -rf "$TMP"
 PLIST="$HOME/Library/LaunchAgents/com.oim.socialhub.plist"
