@@ -1554,7 +1554,7 @@ function stepsDef() {
     { id:'meta', title:'Connect Facebook + Instagram (Meta)', desc:'One Meta app covers both — paste 2 keys', done: state.configured.meta, body:`
       <ol>
         <li>Open <a href="https://developers.facebook.com/apps/creation/" target="_blank" rel="noopener">Meta for Developers → Create app</a>. Name: OIM SOCIAL HUB. Pick <b>Manage everything on your Page</b> and <b>Manage messaging &amp; content on Instagram</b> (or app type <b>Business</b>).</li>
-        <li>Leave the app in <b>Development</b> mode. Facebook automatically allows the Hub's address in Development mode, so there's no redirect link to paste. (If a settings page ever asks for one, use: <code>${esc(R)}</code>)</li>
+        <li><b>App settings → Basic → App domains</b>: add <code>ocean-in-motion.com</code>. Then <b>Facebook Login for Business → Settings → Valid OAuth Redirect URIs</b>: add${copyRow(s.relayUri || 'https://ocean-in-motion.com/auth/relay/')}<span class="muted small">Facebook only sends logins to a secure (https) address, so it goes through this tiny page, which sends you straight back to your Hub.</span></li>
         <li><b>App roles → Testers</b>: add each client's Facebook login (skip any Page you already manage from your own Facebook). They accept at <a href="https://developers.facebook.com/requests" target="_blank" rel="noopener">developers.facebook.com/requests</a>.</li>
         <li>Each Instagram must be a <b>Business or Creator</b> account linked to its Facebook Page.</li>
         <li><b>App settings → Basic</b> → paste the <b>App ID</b> and <b>App secret</b> below.</li>
