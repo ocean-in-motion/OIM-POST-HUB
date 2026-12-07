@@ -1295,7 +1295,7 @@ $('#postBtn').onclick = async () => {
     }
     const captions = {}; PLATFORMS.forEach(p => captions[p.id] = finalCaption(p.id));
     const body = {
-      postType: kind, photoIds, altText: $('#altText').value.trim(),
+      postType: kind, videoId, photoIds, altText: $('#altText').value.trim(),
       videoMime: media.file ? guessMime(media.file) : null, duration: media.duration,
       coverFrameId: kind === 'video' && media.frameBlob ? media.frameId : null, coverImageId: kind === 'video' && media.imageBlob ? media.imageId : null, coverFrameMs: media.coverFrameMs,
       coverPick: Object.fromEntries(CP_APPS.map(([pid]) => [pid, coverPickFor(pid)])), coverId: (media.imageBlob && media.imageId) || (media.frameBlob && media.frameId) || null,
