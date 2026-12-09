@@ -1,6 +1,15 @@
 <p align="center"><img src="public/logo.png" width="96" alt="OIM SOCIAL HUB logo"></p>
 <h1 align="center">OIM SOCIAL HUB</h1>
-<p align="center">Post one video to <b>YouTube, TikTok, Instagram and Facebook</b> for every client at once, in full original quality.</p>
+<p align="center">Post videos, photos and text to <b>YouTube, TikTok, Instagram, Facebook, LinkedIn, Threads and X</b> for every client, in full original quality.</p>
+
+## Download
+
+| Mac | Windows |
+|---|---|
+| **[⬇ OIM-SOCIAL-HUB-Mac.zip](https://github.com/ocean-in-motion/OIM-POST-HUB/releases/latest/download/OIM-SOCIAL-HUB-Mac.zip)** | **[⬇ OIM-SOCIAL-HUB-Windows.zip](https://github.com/ocean-in-motion/OIM-POST-HUB/releases/latest/download/OIM-SOCIAL-HUB-Windows.zip)** |
+| [Mac setup steps](Mac/README.md) | [Windows setup steps](Windows/README.md) |
+
+Each download has only that computer's files. Use the green **Code** button only if you want the source code; it isn't the app download.
 
 ![OIM SOCIAL HUB — Create screen](docs/preview-create.png)
 

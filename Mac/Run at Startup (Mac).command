@@ -7,10 +7,13 @@ HUB="$(pwd)"
 PLIST="$HOME/Library/LaunchAgents/com.oim.socialhub.plist"
 NODE="$(command -v node)"
 echo
-if [ -f "$PLIST" ]; then
+if [ -f "$PLIST" ] && grep -qF "<string>$HUB/server.js</string>" "$PLIST"; then
   launchctl unload "$PLIST" 2>/dev/null; rm -f "$PLIST"
   echo "  OIM SOCIAL HUB will NO LONGER start automatically. Run this again to turn it back on."
 else
+  # Was set up for a different (older) Hub folder? Switch it over to this one.
+  if [ -f "$PLIST" ]; then launchctl unload "$PLIST" 2>/dev/null; rm -f "$PLIST"; echo "  Switched automatic start from your old Hub folder to this one."; fi
+  for PID in $(lsof -ti tcp:5757 -sTCP:LISTEN 2>/dev/null); do ps -p "$PID" -o command= | grep -q server.js && kill "$PID" 2>/dev/null; done
   if [ -z "$NODE" ]; then echo "  Install Node.js from https://nodejs.org first."; read -n 1 -s -r; exit 1; fi
   case "$HUB" in
     "$HOME/Desktop"*|"$HOME/Documents"*|"$HOME/Downloads"*)

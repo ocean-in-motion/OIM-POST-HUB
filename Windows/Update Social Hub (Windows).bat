@@ -5,8 +5,8 @@ echo.
 echo   Downloading the latest OIM SOCIAL HUB...
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$ErrorActionPreference='Stop'; $t=Join-Path $env:TEMP ('oimhub'+[guid]::NewGuid()); New-Item -ItemType Directory $t | Out-Null;" ^
-  "Invoke-WebRequest -UseBasicParsing 'https://github.com/ocean-in-motion/OIM-POST-HUB/archive/refs/heads/main.zip' -OutFile (Join-Path $t 'hub.zip');" ^
-  "Expand-Archive (Join-Path $t 'hub.zip') $t; $src=Get-ChildItem $t -Directory | Where-Object Name -like 'OIM-POST-HUB-*' | Select-Object -First 1;" ^
+  "Invoke-WebRequest -UseBasicParsing 'https://github.com/ocean-in-motion/OIM-POST-HUB/releases/latest/download/OIM-SOCIAL-HUB-Windows.zip' -OutFile (Join-Path $t 'hub.zip');" ^
+  "Expand-Archive (Join-Path $t 'hub.zip') $t; $src=Get-Item (Join-Path $t 'OIM SOCIAL HUB'); if (-not (Test-Path (Join-Path $src.FullName 'server.js'))) { throw 'incomplete download' };" ^
   "Get-ChildItem $src.FullName | Where-Object Name -ne 'data' | Copy-Item -Destination '%~dp0' -Recurse -Force; Remove-Item $t -Recurse -Force"
 if errorlevel 1 (
   echo   Couldn't download the update. Check your internet connection.
@@ -16,6 +16,8 @@ if errorlevel 1 (
 )
 rem This is a Windows PC, so remove the Mac-only files the download brings along.
 del /q "%~dp0*.command" >nul 2>nul
+if exist "%~dp0Mac" rmdir /s /q "%~dp0Mac"
+if exist "%~dp0Windows" rmdir /s /q "%~dp0Windows"
 echo   Updated! Your PIN, accounts and history were kept.
 
 rem Restart a Hub that runs in the background (Run at Startup), so the update takes effect now.

@@ -4,12 +4,13 @@ cd "$(dirname "$0")"
 xattr -dr com.apple.quarantine . 2>/dev/null
 HUB="$(pwd)"; TMP="$(mktemp -d)"
 echo; echo "  Downloading the latest OIM SOCIAL HUB…"
-if ! curl -fsSL -o "$TMP/hub.zip" https://github.com/ocean-in-motion/OIM-POST-HUB/archive/refs/heads/main.zip; then
+if ! curl -fsSL -o "$TMP/hub.zip" https://github.com/ocean-in-motion/OIM-POST-HUB/releases/latest/download/OIM-SOCIAL-HUB-Mac.zip; then
   echo "  Couldn't download the update. Check your internet connection."; read -n 1 -s -r; exit 1
 fi
-unzip -q "$TMP/hub.zip" -d "$TMP" && SRC="$(find "$TMP" -maxdepth 1 -type d -name 'OIM-POST-HUB-*' | head -1)"
+unzip -q "$TMP/hub.zip" -d "$TMP" && SRC="$TMP/OIM SOCIAL HUB"
+if [ ! -f "$SRC/server.js" ]; then echo "  The download looks incomplete. Try again in a minute."; rm -rf "$TMP"; read -n 1 -s -r; exit 1; fi
 rsync -a --exclude data --exclude hub.log "$SRC"/ "$HUB"/
-rm -f "$HUB"/*.bat  # this is a Mac, so drop the Windows-only files the download brings along
+rm -f "$HUB"/*.bat; rm -rf "$HUB/Mac" "$HUB/Windows"  # leftovers from older downloads
 chmod +x "$HUB"/*.command; xattr -dr com.apple.quarantine "$HUB" 2>/dev/null
 rm -rf "$TMP"
 PLIST="$HOME/Library/LaunchAgents/com.oim.socialhub.plist"
