@@ -136,6 +136,7 @@ function publicState(user) {
         threads: t.threads ? { connected: true, name: t.threads.username ? '@' + t.threads.username : 'Threads account' } : { connected: false },
         x: t.x ? { connected: true, name: t.x.username ? '@' + t.x.username : 'X account' } : { connected: false },
       },
+      health: Object.fromEntries(KEEP_KEYS.filter(k => t[k] && t[k].health && (!t[k].health.ok || t[k].health.warn)).map(k => [k, { ok: t[k].health.ok, message: t[k].health.message }])),
       linkedinAuthors: t.linkedin && t.linkedin.authors ? t.linkedin.authors.map(a => ({ urn: a.urn, name: a.name, kind: a.kind })) : [],
       linkedinAuthor: t.linkedin ? t.linkedin.authorUrn : null,
       metaPages: meta && meta.pages ? meta.pages.map(p => ({ id: p.id, name: p.name, ig: p.ig ? p.ig.username : null })) : [],
@@ -236,6 +237,41 @@ async function runJob(job, media) {
   if (job.targets.length > 1) notify.send(settingsNow(), 'summary', { targets: job.targets, caption: job.caption });
   setTimeout(() => liveJobs.delete(job.id), 3600e3);
 }
+
+// ---------- keep every login alive in the background (like Metricool) ----------
+// Every 6 hours (and a minute after the Hub starts) each saved login is refreshed and checked. A login that
+// needs you gets a "Reconnect" flag in Accounts and one phone notification — before a post fails.
+const KEEP_KEYS = ['youtube', 'tiktok', 'meta', 'linkedin', 'threads', 'x'];
+const KEEP_LABEL = { youtube: 'YouTube', tiktok: 'TikTok', meta: 'Facebook + Instagram', linkedin: 'LinkedIn', threads: 'Threads', x: 'X' };
+let keepRunning = false;
+async function keepLoginsAlive() {
+  if (keepRunning) return; keepRunning = true;
+  try {
+    const clients = store.getClients();
+    for (const c of clients) {
+      for (const key of KEEP_KEYS) {
+        const all = store.getTokens(), ct = all[c.id] || {};
+        if (!ct[key]) continue;
+        // never renew a login while a post for this brand is using it (some apps cancel the old login on renewal)
+        if ([...liveJobs.values()].some(j => !j.finished && j.targets.some(tg => tg.clientId === c.id && TOKEN_KEY(tg.platform) === key))) continue;
+        const saveTokens = (k, v) => { const t = store.getTokens(); t[c.id] = t[c.id] || {}; t[c.id][k] = { ...v, health: (t[c.id][k] || {}).health }; store.saveTokens(t); };
+        const r = await platforms.keepAlive(key, { settings: settingsNow(), clientTokens: ct, saveTokens });
+        if (r.skipped || r.offline) continue;
+        const t = store.getTokens(); if (!t[c.id] || !t[c.id][key]) continue;
+        const prev = t[c.id][key].health || {};
+        const health = { ok: r.ok, warn: !!r.warn, message: r.message || '', checked: Date.now(), notified: prev.notified };
+        if ((!r.ok || r.warn) && prev.notified !== health.message) {
+          health.notified = health.message;
+          notify.send(settingsNow(), 'login', { clientName: c.name, label: KEEP_LABEL[key], message: health.message, urgent: !r.ok });
+        }
+        if (r.ok && !r.warn) health.notified = '';
+        t[c.id][key].health = health; store.saveTokens(t);
+      }
+    }
+  } catch (e) { console.error('Login check:', e.message); }
+  finally { keepRunning = false; }
+}
+setTimeout(keepLoginsAlive, 60 * 1000); setInterval(keepLoginsAlive, 6 * 3600e3);
 
 // Scheduler: checks every 20 seconds.
 setInterval(() => {
@@ -455,6 +491,7 @@ async function handle(req, res) {
       return send(res, 200, publicState(user));
     }
 
+    if (p === '/api/check-logins' && req.method === 'POST') { await keepLoginsAlive(); return send(res, 200, publicState(user)); }
     if (p === '/api/select-author' && req.method === 'POST') { // LinkedIn: post as you or as a Company Page
       const { clientId, urn } = await readJson(req);
       if (!ownsClient(user, clientId)) return forbid();

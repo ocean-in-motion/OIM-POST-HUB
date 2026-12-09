@@ -206,3 +206,10 @@ Scheduled posts go out **from your computer**, so the computer needs to be on an
 
 ## Why it runs on your computer (and is free)
 The Hub needs a running program to upload your videos. GitHub stores the code but can't run it, and free online hosts erase saved data whenever they restart. Running it on your own computer costs nothing, keeps your logins private, and sends videos straight from your computer to each platform at full quality. If you ever want it online (so it posts while your computer is off), it already supports that: set `PUBLIC_URL`, `HOST=0.0.0.0` and `SECRET_KEY` on a paid host with persistent storage.
+
+
+## Staying logged in
+Like Metricool, the Hub renews every login in the background: a minute after it starts, then every 6 hours. YouTube, TikTok, Threads and X renew themselves. Facebook + Instagram's 60-day login is swapped for a fresh one before it runs out. LinkedIn is the exception: LinkedIn makes everyone sign in again every 60 days, so the Hub warns you 10 days ahead. If any login stops working, Accounts shows it in red and your phone gets one notification, before a post fails.
+
+## Tests
+`node tests/run.js` runs 40 checks of every posting path (video, photo, text on all 7 apps), the automatic retries, and login renewal. Every app is faked, so nothing is posted. ffmpeg is needed to build the test videos.

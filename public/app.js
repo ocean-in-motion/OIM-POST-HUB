@@ -1087,6 +1087,7 @@ function runChecks() {
     if (pl.dropped.length) add('warn', P.label, `${pl.dropped.length} hashtag${pl.dropped.length>1?'s':''} over the ${P.tagMax} limit won't be added.`);
     else if (pl.used.length || pl.inCap.length) add('ok', P.label, `${pl.used.length + pl.inCap.length} hashtag${pl.used.length + pl.inCap.length === 1 ? '' : 's'} will register.`);
     const fbOK = c && connected(c, 'facebook');
+    { const hk = ['facebook','instagram'].includes(pid) ? 'meta' : pid, h = c && (c.health || {})[hk]; if (h && !h.ok) add('err', P.label, h.message); }
     if (pid === 'x') add('info', P.label, /https?:\/\//.test(finalCaption('x')) ? 'Has a link: X charges about 20¢ for this post (1.5¢ without a link).' : 'X charges about 1.5¢ per post from your X credits.');
     if (pid === 'linkedin' && c && c.connections.linkedin && c.connections.linkedin.expires && c.connections.linkedin.expires < Date.now() + 7 * 864e5) add(c.connections.linkedin.expires < Date.now() ? 'err' : 'warn', P.label, 'The LinkedIn login runs out within a week — click Reconnect next to LinkedIn in Accounts.');
     if (kind === 'photo') {
@@ -1472,7 +1473,8 @@ function renderAccounts() {
         const conn = key === 'meta' ? cl.connections.facebook : cl.connections[key];
         const sub = key === 'meta' && conn.connected ? `FB: ${esc(conn.name)} · IG: ${cl.connections.instagram.connected ? '@' + esc(cl.connections.instagram.name) : '<span style="color:var(--warn)">not linked</span>'}` : (conn.connected ? esc(conn.name) : 'Not connected');
         const badge = key === 'meta' ? `<span class="badge b-facebook">${ICONS.facebook}</span><span class="badge b-instagram" style="margin-left:-14px;border:2px solid var(--panel)">${ICONS.instagram}</span>` : `<span class="badge b-${key}">${ICONS[key]}</span>`;
-        return `<div class="conn">${badge}<div class="name"><span class="status-dot ${conn.connected ? 'on' : ''}"></span>${lab}<small>${sub}</small></div>
+        const h = conn.connected && (cl.health || {})[key];
+        return `<div class="conn">${badge}<div class="name"><span class="status-dot ${conn.connected ? (h && !h.ok ? 'bad' : h ? 'warn' : 'on') : ''}"></span>${lab}<small>${sub}</small>${h ? `<small class="${h.ok ? 'warnline' : 'badline'}">${esc(h.message)}</small>` : ''}</div>
           ${conn.connected ? `<button class="btn small ghost" data-act="disconnect" data-p="${key}">Disconnect</button><button class="btn small" data-act="connect" data-p="${auth}">Reconnect</button>` : `<button class="btn small primary" data-act="connect" data-p="${auth}">Connect</button>`}
         </div>`;
       }).join('')}

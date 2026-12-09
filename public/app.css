@@ -522,3 +522,5 @@ details.mini summary{font-size:12.5px;color:var(--muted);font-weight:600}
 .swatchin.sm{width:30px;height:28px}
 .chip.on{border-color:var(--accent);color:var(--accent2);background:var(--accentSoft)}
 @media (max-width:800px){.edbody{grid-template-columns:1fr;grid-template-rows:1fr auto}.edside{max-height:40vh}}
+.status-dot.bad{background:var(--bad,#e5484d)}.status-dot.warn{background:var(--warn,#f5a524)}
+.conn .badline{color:var(--bad,#e5484d);display:block;margin-top:2px}.conn .warnline{color:var(--warn,#f5a524);display:block;margin-top:2px}
