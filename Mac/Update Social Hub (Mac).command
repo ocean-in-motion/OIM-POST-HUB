@@ -9,7 +9,7 @@ if ! curl -fsSL -o "$TMP/hub.zip" https://github.com/ocean-in-motion/OIM-POST-HU
 fi
 unzip -q "$TMP/hub.zip" -d "$TMP" && SRC="$TMP/OIM SOCIAL HUB"
 if [ ! -f "$SRC/server.js" ]; then echo "  The download looks incomplete. Try again in a minute."; rm -rf "$TMP"; read -n 1 -s -r; exit 1; fi
-rsync -a --exclude data --exclude hub.log "$SRC"/ "$HUB"/
+if ! rsync -a --exclude data --exclude hub.log "$SRC"/ "$HUB"/; then echo "  Couldn't copy the update into this folder."; rm -rf "$TMP"; read -n 1 -s -r; exit 1; fi
 rm -f "$HUB"/*.bat; rm -rf "$HUB/Mac" "$HUB/Windows"  # leftovers from older downloads
 chmod +x "$HUB"/*.command; xattr -dr com.apple.quarantine "$HUB" 2>/dev/null
 rm -rf "$TMP"
