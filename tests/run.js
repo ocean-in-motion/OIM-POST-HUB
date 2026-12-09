@@ -237,6 +237,45 @@ async function rejects(p, re) { try { await p; } catch (e) { assert(re.test(e.me
     try { const r = await P.keepAlive('youtube', ctx(videoMedia()).ctx); assert(r.ok && r.offline); } finally { P.hooks.transport = saved; }
   });
 
+  console.log('\nAnalytics');
+  const A = require('../lib/analytics');
+  const day = d => new Date(Date.now() - d * 864e5).toISOString();
+  await test('Analytics reads every app at once, and one failing app does not block the others', async () => {
+    net.on('GET', /youtube\/v3\/channels/, () => R(200, { items: [{ snippet: { title: 'OIM' }, statistics: { subscriberCount: '120', viewCount: '5000', videoCount: '9' }, contentDetails: { relatedPlaylists: { uploads: 'UU1' } } }] }))
+      .on('GET', /youtube\/v3\/playlistItems/, () => R(200, { items: [{ contentDetails: { videoId: 'A' } }, { contentDetails: { videoId: 'B' } }] }))
+      .on('GET', /youtube\/v3\/videos\?part=snippet,statistics/, () => R(200, { items: [{ id: 'A', snippet: { title: 'Vid A', publishedAt: day(2), thumbnails: { medium: { url: 'a.jpg' } } }, statistics: { viewCount: '300', likeCount: '20', commentCount: '3' } }, { id: 'B', snippet: { title: 'Old', publishedAt: day(60), thumbnails: {} }, statistics: { viewCount: '999' } }] }))
+      .on('GET', new RegExp(`${G}/IG\\?`), () => R(200, { username: 'oim', followers_count: 800, media_count: 40 }))
+      .on('GET', new RegExp(`${G}/IG/media\\?`), () => R(200, { data: [{ id: 'm1', caption: 'Reel!', media_type: 'VIDEO', media_product_type: 'REELS', permalink: 'https://ig/m1', timestamp: day(1), like_count: 50, comments_count: 4 }] }))
+      .on('GET', new RegExp(`${G}/m1/insights`), () => R(200, { data: [{ name: 'views', values: [{ value: 1000 }] }, { name: 'reach', values: [{ value: 700 }] }, { name: 'saved', values: [{ value: 9 }] }, { name: 'shares', values: [{ value: 6 }] }] }))
+      .on('GET', new RegExp(`${G}/PG\\?fields=name`), () => R(400, { error: { message: 'Session has expired' } }))
+      .on('GET', /threads\.net\/v1\.0\/TU\?/, () => R(200, { username: 'oim' }))
+      .on('GET', /threads_insights/, () => R(200, { data: [{ name: 'followers_count', total_value: { value: 55 } }] }))
+      .on('GET', /threads\.net\/v1\.0\/TU\/threads\?/, () => R(200, { data: [{ id: 'th1', text: 'hi', permalink: 'https://threads/th1', timestamp: day(3), media_type: 'TEXT_POST' }] }))
+      .on('GET', /threads\.net\/v1\.0\/th1\/insights/, () => R(200, { data: [{ name: 'views', values: [{ value: 40 }] }, { name: 'likes', values: [{ value: 5 }] }, { name: 'replies', values: [{ value: 1 }] }, { name: 'reposts', values: [{ value: 2 }] }] }))
+      .on('GET', /tiktokapis\.com\/v2\/user\/info/, () => R(200, { error: { code: 'scope_not_authorized' } }));
+    const c = ctx(textMedia());
+    const out = await A.forBrand(c.ctx, ['youtube', 'instagram', 'facebook', 'threads', 'tiktok', 'linkedin', 'x']);
+    eq(out.youtube.account.followers, 120); eq(out.youtube.totals.views30, 300, 'only last 30 days counted');
+    eq(out.instagram.posts[0].metrics.views, 1000); eq(out.instagram.posts[0].metrics.saves, 9); eq(out.instagram.account.followers, 800);
+    assert(!out.facebook.ok && /Reconnect/.test(out.facebook.error), 'facebook error shown, others fine');
+    eq(out.threads.account.followers, 55); eq(out.threads.posts[0].metrics.shares, 2);
+    assert(/approves/.test(out.tiktok.note), 'tiktok explains the approval step');
+    assert(/partner/.test(out.linkedin.note)); assert(out.x.notLoaded, 'X not read unless asked (costs credits)'); eq(net.count(/api\.x\.com/), 0);
+  });
+  await test('Analytics: X stats load when asked', async () => {
+    net.on('GET', /api\.x\.com\/2\/users\/me/, () => R(200, { data: { id: '9', username: 'oim', public_metrics: { followers_count: 33, tweet_count: 4 } } }))
+      .on('GET', /api\.x\.com\/2\/users\/9\/tweets/, () => R(200, { data: [{ id: 't1', text: 'yo', created_at: day(1), public_metrics: { impression_count: 90, like_count: 3, reply_count: 1, retweet_count: 1, quote_count: 0 } }] }));
+    const out = await A.forBrand(ctx(textMedia()).ctx, ['x'], { withX: true });
+    eq(out.x.account.followers, 33); eq(out.x.totals.views30, 90);
+  });
+  await test('Analytics: Instagram missing insights permission explains the fix', async () => {
+    net.on('GET', new RegExp(`${G}/IG\\?`), () => R(200, { username: 'oim', followers_count: 1, media_count: 1 }))
+      .on('GET', new RegExp(`${G}/IG/media\\?`), () => R(200, { data: [{ id: 'm1', timestamp: day(1), like_count: 2 }] }))
+      .on('GET', new RegExp(`${G}/m1/insights`), () => R(403, { error: { message: '(#10) Application does not have permission for this action', type: 'OAuthException' } }));
+    const out = await A.forBrand(ctx(textMedia()).ctx, ['instagram']);
+    assert(out.instagram.ok && /Reconnect/.test(out.instagram.note), JSON.stringify(out.instagram.note)); eq(out.instagram.posts[0].metrics.likes, 2);
+  });
+
   console.log('\nHelpers');
   await test('LinkedIn API version list is recent months', async () => { const v = P._test.liVersions(); assert(/^\d{6}$/.test(v[0]) && v.length >= 12); });
   await test('Video inspector reads size, codec and fps', async () => {

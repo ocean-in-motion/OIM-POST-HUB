@@ -4,6 +4,7 @@
 // ================= icons =================
 const ICON_PATHS = {
   send:'<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/>',
+  chart:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
   calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
   sliders:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
@@ -166,7 +167,8 @@ async function refresh() {
 function show(view) {
   currentView = view;
   $$('[data-view]').forEach(x => x.classList.toggle('on', x.dataset.view === view));
-  ['create','calendar','accounts','setup'].forEach(v => $('#view-'+v).classList.toggle('hidden', v !== view));
+  ['create','calendar','analytics','accounts','setup'].forEach(v => $('#view-'+v).classList.toggle('hidden', v !== view));
+  if (view === 'analytics') loadAnalytics();
   if (view === 'calendar') loadQueue();
   if (view === 'create' && typeof loadTikTokCreators === 'function') loadTikTokCreators();
   if (view === 'setup') loadSettingsIntoSetup();
@@ -1551,6 +1553,7 @@ function stepsDef() {
         <li>Paste the <b>Client key</b> and <b>Client secret</b> below.</li>
       </ol>
       <div class="opts" style="margin-top:0"><div><label class="f">Client key</label><input type="text" autocomplete="off" id="sTId" value="${esc(s.tiktok.clientKey || '')}"></div><div><label class="f">Client secret</label><input type="password" autocomplete="new-password" id="sTSec" value="${esc(s.tiktok.clientSecret || '')}"></div></div>
+      <label class="check" style="margin-top:10px"><input type="checkbox" id="sTStats" ${(s.tiktok || {}).stats ? 'checked' : ''}> TikTok stats in Analytics <span class="muted">(turn on only after TikTok approves <code>user.info.stats</code> and <code>video.list</code> for your app, then Reconnect TikTok)</span></label>
       <button class="btn primary" data-save="tiktok" style="margin-top:12px">Save TikTok keys</button>
       <p class="muted small">Until TikTok approves the app, posts arrive as “Only me” — submit it for review once everything works.</p>` },
     { id:'meta', title:'Connect Facebook + Instagram (Meta)', desc:'One Meta app covers both — paste 2 keys', done: state.configured.meta, body:`
@@ -1580,7 +1583,7 @@ function stepsDef() {
     { id:'threads', title:'Connect Threads', desc:'Add Threads to your Meta app — paste 2 keys', done: state.configured.threads, body:`
       <ol>
         <li>Open your app at <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">Meta for Developers</a> → <b>Use cases</b> → <b>Add use case</b> → <b>Access the Threads API</b>.</li>
-        <li>In that use case, turn on <code>threads_basic</code> and <code>threads_content_publish</code>.</li>
+        <li>In that use case, turn on <code>threads_basic</code>, <code>threads_content_publish</code> and <code>threads_manage_insights</code> (for Analytics).</li>
         <li><b>Settings</b> (in the Threads use case) → <b>Redirect Callback URLs</b>, and also the Uninstall and Delete callback boxes → paste:${copyRow(s.relayUri || 'https://ocean-in-motion.com/auth/relay/')}</li>
         <li><b>App roles → Roles → Add people → Threads Tester</b>: add each brand's Threads account, then accept in the Threads app (Settings → Account → Website permissions → Invites).</li>
         <li>Paste the <b>Threads app ID</b> and <b>Threads app secret</b> (shown in the Threads use case settings — they're different from the Facebook ones) below.</li>
@@ -1656,7 +1659,7 @@ function renderSetup() {
   $$('#steps [data-save]').forEach(b => b.onclick = async () => {
     const g = b.dataset.save, body = {};
     if (g === 'google') body.google = { clientId: $('#sGId').value, clientSecret: $('#sGSec').value };
-    if (g === 'tiktok') body.tiktok = { clientKey: $('#sTId').value, clientSecret: $('#sTSec').value };
+    if (g === 'tiktok') body.tiktok = { clientKey: $('#sTId').value, clientSecret: $('#sTSec').value, stats: $('#sTStats').checked };
     if (g === 'linkedin') body.linkedin = { clientId: $('#sLId').value, clientSecret: $('#sLSec').value, pages: $('#sLPages').checked };
     if (g === 'threads') body.threads = { appId: $('#sThId').value, appSecret: $('#sThSec').value };
     if (g === 'x') body.x = { clientId: $('#sXId').value, clientSecret: $('#sXSec').value };
@@ -1720,3 +1723,85 @@ if (location.hostname === '127.0.0.1') location.replace(location.href.replace('1
   }
   renderAll();
 })();
+
+
+// ================= analytics =================
+const AN = { client: null, data: {}, loading: false, sort: 'date', filter: 'all' };
+const AN_COLORS = { youtube:'#ff0033', tiktok:'#25f4ee', instagram:'#9b3fd1', facebook:'#1877f2', linkedin:'#0a66c2', threads:'#8a8a8a', x:'#9aa4ad' };
+const fmtN = v => v == null ? '—' : v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + 'M' : v >= 1e4 ? Math.round(v / 1e3) + 'K' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'K' : String(v);
+const ago = ts => { const m = Math.round((Date.now() - ts) / 60e3); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
+function renderAnTabs() {
+  if (!AN.client || !state.clients.some(c => c.id === AN.client)) AN.client = activeClient || (state.clients[0] || {}).id;
+  $('#anTabs').innerHTML = state.clients.map(c => `<button class="ctab ${c.id === AN.client ? 'on' : ''}" data-an="${c.id}" style="--cc:${esc(c.color)}"><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</button>`).join('');
+  $$('#anTabs [data-an]').forEach(b => b.onclick = () => { AN.client = b.dataset.an; AN.filter = 'all'; renderAnTabs(); loadAnalytics(); });
+}
+async function loadAnalytics(opts = {}) {
+  renderAnTabs();
+  const cid = AN.client; if (!cid) { $('#anBody').innerHTML = '<div class="card empty">Add a brand in Accounts first.</div>'; return; }
+  if (!AN.data[cid] || opts.refresh || opts.x) $('#anBody').innerHTML = `<div class="card empty"><span class="spin"></span> Reading stats from each app…</div>`;
+  if (AN.data[cid] && !opts.refresh && !opts.x) renderAnalytics();
+  try {
+    const d = await api(`/api/analytics?client=${encodeURIComponent(cid)}${opts.refresh ? '&refresh=1' : ''}${opts.x ? '&x=1' : ''}`);
+    AN.data[cid] = d; if (AN.client === cid) renderAnalytics();
+  } catch (e) { if (AN.client === cid) $('#anBody').innerHTML = `<div class="card empty">${icon('alert')} ${esc(e.message)}</div>`; }
+}
+$('#anRefresh').onclick = () => loadAnalytics({ refresh: true });
+function growthOf(d, pid) {
+  const g = (d.growth || {})[pid] || {}, days = Object.keys(g).sort();
+  if (days.length < 2) return null;
+  const last = g[days[days.length - 1]], weekAgo = days.filter(x => x <= new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10)).pop() || days[0];
+  return { change: last - g[weekAgo], since: weekAgo, series: days.slice(-30).map(k => g[k]) };
+}
+const spark = (vals, color) => { if (!vals || vals.length < 2) return ''; const mn = Math.min(...vals), mx = Math.max(...vals), w = 90, h = 26; const pts = vals.map((v, i) => `${(i / (vals.length - 1) * w).toFixed(1)},${(h - 2 - (mx === mn ? h / 2 : (v - mn) / (mx - mn) * (h - 4))).toFixed(1)}`).join(' '); return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`; };
+function renderAnalytics() {
+  const d = AN.data[AN.client]; if (!d) return;
+  $('#anWhen').textContent = 'Updated ' + ago(d.at);
+  const apps = ORDER.filter(p => d.apps[p]);
+  if (!apps.length) { $('#anBody').innerHTML = `<div class="card empty">No apps connected for this brand yet. Connect them in <a href="#" data-goto="accounts">Accounts</a>.</div>`; $$('[data-goto]').forEach(a => a.onclick = e => { e.preventDefault(); show(a.dataset.goto); }); return; }
+  const P_ = pid => PLATFORMS.find(x => x.id === pid);
+  // overview cards
+  const cards = apps.map(pid => {
+    const a = d.apps[pid], g = a.ok ? growthOf(d, pid) : null, t = a.totals || {};
+    const followers = a.account && a.account.followers;
+    return `<div class="ancard" style="--pc:${AN_COLORS[pid]}">
+      <div class="anhead"><span class="badge b-${pid}">${ICONS[pid]}</span><div><b>${esc(P_(pid).label)}</b><small>${esc((a.account && a.account.name) || '')}</small></div></div>
+      ${!a.ok ? `<p class="anerr">${icon('alert','sm')} ${esc(a.error)}</p>` : `
+      ${followers == null ? '' : `<div class="anbig">${fmtN(followers)}<small>${esc((a.account && a.account.followersLabel) || (followers == null ? '' : 'followers'))}</small>${g && g.change ? `<span class="delta ${g.change > 0 ? 'up' : 'down'}">${g.change > 0 ? '+' : ''}${fmtN(g.change)} this week</span>` : ''}</div>`}
+      ${g ? spark(g.series, AN_COLORS[pid]) : ''}
+      ${a.posts.length ? `<div class="anstats"><span><b>${fmtN(t.views30)}</b>views</span><span><b>${fmtN(t.likes30)}</b>likes</span><span><b>${fmtN(t.comments30)}</b>comments</span><span><b>${t.posts30}</b>posts</span></div>
+      <div class="small muted">Last 30 days${t.engagement30 != null ? ` · ${(t.engagement30 * 100).toFixed(1)}% engagement` : ''}</div>` : ''}
+      ${a.note ? `<p class="annote">${esc(a.note)}</p>` : ''}
+      ${pid === 'x' ? `<button class="btn small" id="anLoadX" style="margin-top:8px">${a.notLoaded ? 'Load X stats' : 'Reload X stats'} <span class="muted">· uses X credits</span></button>` : ''}`}
+    </div>`;
+  }).join('');
+  // all posts across apps
+  const all = apps.flatMap(pid => (d.apps[pid].posts || []).map(p => ({ ...p, pid })));
+  const recent = all.filter(p => Date.now() - new Date(p.date) < 30 * 864e5 && p.metrics.views != null).sort((a, b) => new Date(a.date) - new Date(b.date));
+  let chart = '';
+  if (recent.length) {
+    const W = 760, H = 180, mx = Math.max(...recent.map(p => p.metrics.views), 1), bw = Math.max(4, Math.min(28, (W - 40) / recent.length - 4));
+    const bars = recent.map((p, i) => { const x = 36 + i * ((W - 40) / recent.length), h = Math.max(2, p.metrics.views / mx * (H - 30)); return `<a href="${esc(p.url || '#')}" target="_blank" rel="noopener"><rect x="${x.toFixed(1)}" y="${(H - 18 - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${AN_COLORS[p.pid]}"><title>${esc(P_(p.pid).label)} · ${new Date(p.date).toLocaleDateString()} · ${fmtN(p.metrics.views)} views${p.text ? ' · ' + esc(p.text.slice(0, 60)) : ''}</title></rect></a>`; }).join('');
+    const yl = [0, 0.5, 1].map(f => `<text x="30" y="${(H - 18 - f * (H - 30) + 4).toFixed(1)}" text-anchor="end" class="axis">${fmtN(Math.round(mx * f))}</text><line x1="34" x2="${W}" y1="${(H - 18 - f * (H - 30)).toFixed(1)}" y2="${(H - 18 - f * (H - 30)).toFixed(1)}" class="grid"/>`).join('');
+    const first = new Date(recent[0].date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), last = new Date(recent[recent.length - 1].date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    chart = `<div class="card"><h3>Views per post · last 30 days</h3><div class="legendrow">${[...new Set(recent.map(p => p.pid))].map(pid => `<span><i style="background:${AN_COLORS[pid]}"></i>${esc(P_(pid).label)}</span>`).join('')}</div>
+      <svg class="anchart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${yl}${bars}<text x="36" y="${H - 2}" class="axis">${first}</text><text x="${W}" y="${H - 2}" text-anchor="end" class="axis">${last}</text></svg>
+      <p class="small muted" style="margin:6px 0 0">Each bar is one post. Click a bar to open it.</p></div>`;
+  }
+  const filters = ['all', ...apps.filter(pid => (d.apps[pid].posts || []).length)];
+  let rows = all.filter(p => AN.filter === 'all' || p.pid === AN.filter);
+  const key = { date: p => new Date(p.date).getTime(), views: p => p.metrics.views ?? -1, likes: p => p.metrics.likes ?? -1, comments: p => p.metrics.comments ?? -1 }[AN.sort];
+  rows = rows.sort((a, b) => key(b) - key(a)).slice(0, 60);
+  const table = rows.length ? `<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px"><h3 style="margin:0">Posts</h3><span class="spacer"></span>
+      <div class="seg sm" id="anFilter">${filters.map(f => `<button data-f="${f}" class="${AN.filter === f ? 'on' : ''}">${f === 'all' ? 'All apps' : esc(P_(f).label)}</button>`).join('')}</div>
+      <div class="seg sm" id="anSort">${[['date','Newest'],['views','Most views'],['likes','Most likes'],['comments','Most comments']].map(([k, l]) => `<button data-s="${k}" class="${AN.sort === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <div class="antable">${rows.map(p => `<a class="anrow" href="${esc(p.url || '#')}" target="_blank" rel="noopener">
+      <span class="badge xs b-${p.pid}">${ICONS[p.pid]}</span>
+      <span class="anthumb">${p.thumb ? `<img src="${esc(p.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : icon(p.type === 'video' || p.type === 'reel' ? 'film' : 'type', 'sm')}</span>
+      <span class="antext"><b>${esc((p.text || '(no caption)').split('\n')[0].slice(0, 90))}</b><small>${new Date(p.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</small></span>
+      <span class="anm v"><b>${fmtN(p.metrics.views)}</b>views</span><span class="anm"><b>${fmtN(p.metrics.likes)}</b>likes</span><span class="anm"><b>${fmtN(p.metrics.comments)}</b>comments</span><span class="anm hide-sm"><b>${fmtN(p.metrics.shares)}</b>shares</span>
+    </a>`).join('')}</div></div>` : '';
+  $('#anBody').innerHTML = `<div class="angrid">${cards}</div>${chart}${table}`;
+  $$('#anFilter [data-f]').forEach(b => b.onclick = () => { AN.filter = b.dataset.f; renderAnalytics(); });
+  $$('#anSort [data-s]').forEach(b => b.onclick = () => { AN.sort = b.dataset.s; renderAnalytics(); });
+  const lx = $('#anLoadX'); if (lx) lx.onclick = () => loadAnalytics({ x: true });
+}

@@ -9,6 +9,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { URL } = require('url');
 const platforms = require('./lib/platforms');
+const analytics = require('./lib/analytics');
 const store = require('./lib/store');
 const auth = require('./lib/auth');
 const passkey = require('./lib/passkey');
@@ -42,6 +43,7 @@ const TOKEN_KEY = p => (p === 'facebook' || p === 'instagram' ? 'meta' : p);
 
 const oauthStates = new Map(); // state -> { clientId, userId, platform, created }
 const liveJobs = new Map();
+const statsCache = new Map(); // analytics per brand, kept 30 minutes
 
 // Settings as the app should use them: when hosted, logins come straight back to this server.
 function settingsNow() {
@@ -491,6 +493,26 @@ async function handle(req, res) {
       return send(res, 200, publicState(user));
     }
 
+    if (p === '/api/analytics' && req.method === 'GET') {
+      const cid = url.searchParams.get('client');
+      if (!ownsClient(user, cid)) return forbid();
+      const c = store.getClients().find(x => x.id === cid);
+      const refresh = url.searchParams.get('refresh') === '1', withX = url.searchParams.get('x') === '1';
+      const hit = statsCache.get(cid);
+      if (hit && !refresh && !withX && Date.now() - hit.at < 30 * 60e3) return send(res, 200, hit.data);
+      const saveTokens = (k, v) => { const t = store.getTokens(); t[cid] = t[cid] || {}; t[cid][k] = { ...v, health: (t[cid][k] || {}).health }; store.saveTokens(t); };
+      const ctx = { settings: settingsNow(), clientTokens: (store.getTokens()[cid]) || {}, saveTokens };
+      const on = PLATFORM_IDS.filter(pid => !(c.off || []).includes(pid));
+      const apps = await analytics.forBrand(ctx, on, { withX, cachedX: hit && hit.data.apps.x && !hit.data.apps.x.notLoaded ? hit.data.apps.x : null });
+      // remember followers once a day per app, for the growth chart
+      const st = store.getStats(), day = new Date().toISOString().slice(0, 10);
+      st[cid] = st[cid] || {};
+      for (const [pid, a] of Object.entries(apps)) if (a && a.ok && a.account && a.account.followers != null) { st[cid][pid] = st[cid][pid] || {}; st[cid][pid][day] = a.account.followers; }
+      store.saveStats(st);
+      const data = { at: Date.now(), apps, growth: st[cid] };
+      statsCache.set(cid, { at: Date.now(), data });
+      return send(res, 200, data);
+    }
     if (p === '/api/check-logins' && req.method === 'POST') { await keepLoginsAlive(); return send(res, 200, publicState(user)); }
     if (p === '/api/select-author' && req.method === 'POST') { // LinkedIn: post as you or as a Company Page
       const { clientId, urn } = await readJson(req);
@@ -508,7 +530,7 @@ async function handle(req, res) {
       return send(res, 200, {
         redirectUri: s.redirectUri, graphVersion: s.graphVersion, relayChecked: !!s.relayChecked, hosted: HOSTED,
         google: { clientId: s.google.clientId, clientSecret: mask(s.google.clientSecret) },
-        tiktok: { clientKey: s.tiktok.clientKey, clientSecret: mask(s.tiktok.clientSecret) },
+        tiktok: { clientKey: s.tiktok.clientKey, clientSecret: mask(s.tiktok.clientSecret), stats: !!s.tiktok.stats },
         meta: { appId: s.meta.appId, appSecret: mask(s.meta.appSecret), configId: s.meta.configId || '' },
         linkedin: { clientId: s.linkedin.clientId, clientSecret: mask(s.linkedin.clientSecret), pages: !!s.linkedin.pages },
         threads: { appId: s.threads.appId, appSecret: mask(s.threads.appSecret) },
@@ -524,6 +546,7 @@ async function handle(req, res) {
       const keep = (oldV, newV) => (newV === undefined || newV === null || String(newV).trim() === '' || (typeof newV === 'string' && newV.includes('•••••')) ? oldV : String(newV).trim());
       if (b.graphVersion && /^v\d+\.\d+$/.test(b.graphVersion.trim())) s.graphVersion = b.graphVersion.trim();
       if (b.linkedin && typeof b.linkedin.pages === 'boolean') s.linkedin.pages = b.linkedin.pages;
+      if (b.tiktok && typeof b.tiktok.stats === 'boolean') s.tiktok.stats = b.tiktok.stats;
       for (const [group, fields] of Object.entries({ google: ['clientId', 'clientSecret'], tiktok: ['clientKey', 'clientSecret'], meta: ['appId', 'appSecret', 'configId'], linkedin: ['clientId', 'clientSecret'], threads: ['appId', 'appSecret'], x: ['clientId', 'clientSecret'] })) {
         if (!b[group]) continue;
         for (const f of fields) s[group][f] = keep(s[group][f], b[group][f]);

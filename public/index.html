@@ -18,6 +18,7 @@
     <div class="navlist" id="nav">
       <button data-view="create" class="on"><i data-i="send"></i>Create post</button>
       <button data-view="calendar"><i data-i="calendar"></i>Calendar <span class="pill hidden" data-qcount></span></button>
+      <button data-view="analytics"><i data-i="chart"></i>Analytics</button>
       <button data-view="accounts"><i data-i="link"></i><span data-acctlabel>Accounts</span></button>
       <button data-view="setup"><i data-i="sliders"></i>Setup <span class="pill hidden" data-setuppill></span></button>
     </div>
@@ -265,6 +266,15 @@
       </div>
     </section>
 
+    <!-- ================= ANALYTICS ================= -->
+    <section id="view-analytics" class="hidden">
+      <div class="pagehead"><div><h1>Analytics</h1><p id="anSub">Followers and how each brand's recent posts are doing, across every connected app.</p></div><span class="spacer"></span>
+        <span class="small muted" id="anWhen"></span><button class="btn" id="anRefresh"><i data-i="rotR"></i>Refresh</button>
+      </div>
+      <div class="ctabs" id="anTabs"></div>
+      <div id="anBody"></div>
+    </section>
+
     <!-- ================= ACCOUNTS ================= -->
     <section id="view-accounts" class="hidden">
       <div class="pagehead"><div><h1 data-acctlabel>Accounts</h1><p id="acctSub">Connect each brand's social accounts. Connect opens the platform's real sign-in page.</p></div><span class="spacer"></span><button class="btn primary" id="addClient"><i data-i="plus"></i>Add client</button></div>
@@ -290,6 +300,7 @@
 <nav class="mobilebar" id="mnav">
   <button data-view="create" class="on"><i data-i="send"></i>Create</button>
   <button data-view="calendar"><i data-i="calendar"></i>Calendar</button>
+  <button data-view="analytics"><i data-i="chart"></i>Stats</button>
   <button data-view="accounts"><i data-i="link"></i>Accounts</button>
   <button data-view="setup"><i data-i="sliders"></i>Setup</button>
 </nav>

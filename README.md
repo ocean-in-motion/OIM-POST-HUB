@@ -217,6 +217,13 @@ Scheduled posts go out **from your computer**, so the computer needs to be on an
 The Hub needs a running program to upload your videos. GitHub stores the code but can't run it, and free online hosts erase saved data whenever they restart. Running it on your own computer costs nothing, keeps your logins private, and sends videos straight from your computer to each platform at full quality. If you ever want it online (so it posts while your computer is off), it already supports that: set `PUBLIC_URL`, `HOST=0.0.0.0` and `SECRET_KEY` on a paid host with persistent storage.
 
 
+## Analytics
+The **Analytics** tab shows each brand's followers (with this week's change and a growth line), views, likes and comments for the last 30 days, a chart of views per post, and a sortable list of recent posts across every connected app. It reads the apps directly, so posts you made outside the Hub show up too.
+- **YouTube, Instagram, Facebook, Threads:** full stats. After this update, click **Reconnect** once next to Facebook + Instagram and Threads so they allow the stats permissions.
+- **TikTok:** needs TikTok to approve the stats permissions first. Then turn on "TikTok stats" in Setup → Connect TikTok and reconnect.
+- **X:** reading stats costs X credits, so X only loads when you click **Load X stats**.
+- **LinkedIn:** LinkedIn only shares post stats with its approved partner apps.
+
 ## Staying logged in
 Like Metricool, the Hub renews every login in the background: a minute after it starts, then every 6 hours. YouTube, TikTok, Threads and X renew themselves. Facebook + Instagram's 60-day login is swapped for a fresh one before it runs out. LinkedIn is the exception: LinkedIn makes everyone sign in again every 60 days, so the Hub warns you 10 days ahead. If any login stops working, Accounts shows it in red and your phone gets one notification, before a post fails.
 
