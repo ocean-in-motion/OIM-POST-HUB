@@ -1,6 +1,6 @@
 #!/bin/bash
 # Turns on (or off) starting OIM SOCIAL HUB automatically when you log in to your Mac.
-cd "$(dirname "$0")"
+cd "$(dirname "$0")"; [ -f server.js ] || cd ..  # works from the downloaded zip and from the GitHub "Code" download
 xattr -dr com.apple.quarantine . 2>/dev/null
 export PATH="/usr/local/bin:/opt/homebrew/bin:$PATH"
 HUB="$(pwd)"

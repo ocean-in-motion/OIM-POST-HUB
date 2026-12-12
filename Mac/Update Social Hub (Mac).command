@@ -1,6 +1,6 @@
 #!/bin/bash
 # Downloads the newest OIM SOCIAL HUB from GitHub and installs it here. Your PIN, keys, accounts and history (the data folder) are kept.
-cd "$(dirname "$0")"
+cd "$(dirname "$0")"; [ -f server.js ] || cd ..  # works from the downloaded zip and from the GitHub "Code" download
 xattr -dr com.apple.quarantine . 2>/dev/null
 HUB="$(pwd)"; TMP="$(mktemp -d)"
 echo; echo "  Downloading the latest OIM SOCIAL HUB…"

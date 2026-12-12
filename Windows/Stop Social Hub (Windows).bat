@@ -1,6 +1,8 @@
 @echo off
 title Stop OIM SOCIAL HUB
 cd /d "%~dp0"
+if not exist server.js cd ..
+set "HUB=%CD%\"
 echo.
 echo   Stopping OIM SOCIAL HUB...
 rem The Hub saves its process number here when it starts.

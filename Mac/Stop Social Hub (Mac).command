@@ -1,7 +1,7 @@
 #!/bin/bash
 # Stops OIM SOCIAL HUB right now (including the background copy from Run at Startup).
 # It still starts again the next time you log in. To bring it back now, double-click "Start Social Hub (Mac)".
-cd "$(dirname "$0")"
+cd "$(dirname "$0")"; [ -f server.js ] || cd ..  # works from the downloaded zip and from the GitHub "Code" download
 PLIST="$HOME/Library/LaunchAgents/com.oim.socialhub.plist"
 echo
 echo "  Stopping OIM SOCIAL HUB..."
