@@ -63,7 +63,7 @@ function cleanupUploads() {
   try {
     const keep = new Set(store.getQueue().flatMap(q => [q.payload.videoId, q.payload.coverId, q.payload.coverFrameId, q.payload.coverImageId, ...(q.payload.photoIds || [])]).filter(Boolean));
     for (const f of fs.readdirSync(UPLOAD_DIR)) {
-      if (keep.has(f.replace(/\.meta\.json$/, '').replace(/\.ig\.mp4(\.part\.mp4)?$/, ''))) continue;
+      if (keep.has(f.replace(/\.meta\.json$/, '').replace(/(\.ig\.mp4)?(\.fs\.mp4)?(\.part(\.mp4)?)?$/, ''))) continue;
       const p = path.join(UPLOAD_DIR, f);
       if (Date.now() - fs.statSync(p).mtimeMs > 7 * 864e5) fs.unlinkSync(p);
     }

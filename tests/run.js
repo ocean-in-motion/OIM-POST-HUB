@@ -35,6 +35,18 @@ if (haveFfmpeg) {
   ff('-f', 'lavfi', '-i', 'testsrc2=s=1080x1350:d=1', '-frames:v', '1', JPG);
   ff('-f', 'lavfi', '-i', 'testsrc2=s=1080x1080:d=1', '-frames:v', '1', JPG2);
 }
+// Rewrite a fast-start MP4 with its index (moov) at the end, like many editors export
+function moovToEnd(src, dst) {
+  const b = fs.readFileSync(src), top = []; let p = 0;
+  while (p + 8 <= b.length) { const len = b.readUInt32BE(p); top.push({ t: b.toString('latin1', p + 4, p + 8), p, len }); p += len; }
+  const moov = top.find(x => x.t === 'moov'), mv = Buffer.from(b.subarray(moov.p, moov.p + moov.len));
+  const walk = (s, e) => { let q = s; while (q + 8 <= e) { const len = mv.readUInt32BE(q), t = mv.toString('latin1', q + 4, q + 8);
+    if (['trak', 'mdia', 'minf', 'stbl'].includes(t)) walk(q + 8, q + len);
+    else if (t === 'stco') { const n = mv.readUInt32BE(q + 12); for (let i = 0; i < n; i++) { const at = q + 16 + i * 4; mv.writeUInt32BE(mv.readUInt32BE(at) - moov.len, at); } }
+    q += len; } };
+  walk(8, mv.length);
+  fs.writeFileSync(dst, Buffer.concat([...top.filter(x => x.t !== 'moov').map(x => b.subarray(x.p, x.p + x.len)), mv]));
+}
 const settings = { graphVersion: 'v25.0', relayUri: 'https://ocean-in-motion.com/auth/relay/', redirectUri: 'http://localhost:5757/auth/callback/',
   google: { clientId: 'g', clientSecret: 'gs' }, tiktok: { clientKey: 'tk', clientSecret: 'ts' }, meta: { appId: 'm', appSecret: 'ms' },
   linkedin: { clientId: 'l', clientSecret: 'ls' }, threads: { appId: 't', appSecret: 'tsec' }, x: { clientId: 'x', clientSecret: 'xs' } };
@@ -74,7 +86,9 @@ function fakeMeta({ reelStatus = ['FINISHED'], rupload = 200 } = {}) {
     .on('POST', /rupload\.facebook\.com\/ig-api-upload/, () => rupload === 200 ? R(200, { success: true }) : R(400, { debug_info: { type: 'ProcessingFailedError' } }))
     .on('GET', new RegExp(`${G}/C\\d+\\?fields=status_code`), () => { const s = reelStatus[Math.min(statusIdx++, reelStatus.length - 1)]; return R(200, s === 'FINISHED' ? { status_code: 'FINISHED' } : { status_code: 'ERROR', status: s }); })
     .on('POST', new RegExp(`${G}/IG/media_publish`), () => R(200, { id: 'IGM' }))
-    .on('GET', new RegExp(`${G}/IGM\\?`), () => R(200, { permalink: 'https://instagram.com/p/IGM' }));
+    .on('GET', new RegExp(`${G}/IGM\\?`), () => R(200, { permalink: 'https://instagram.com/p/IGM' }))
+    .on('POST', /graph-video\.facebook\.com\/v25\.0\/PG\/videos/, c => { const sz = (/file_size=(\d+)/.exec(c.body) || [])[1]; return /upload_phase=start/.test(c.body) ? R(200, { upload_session_id: 'S', video_id: 'V1', start_offset: '0', end_offset: sz }) : R(200, { start_offset: '1', end_offset: '1', success: true }); })
+    .on('GET', new RegExp(`${G}/V1\\?`), () => R(200, { status: { video_status: 'ready' }, source: 'https://cdn.fb/v.mp4' }));
 }
 function fakeYouTube({ thumb = 200 } = {}) {
   net.on('POST', /oauth2\.googleapis\.com\/token/, () => R(200, { access_token: 'yt2', expires_in: 3600 }))
@@ -152,15 +166,41 @@ async function rejects(p, re) { try { await p; } catch (e) { assert(re.test(e.me
     fakeMeta(); const r = await P.publish('instagram', ctx(videoMedia()).ctx);
     eq(r.url, 'https://instagram.com/p/IGM'); eq(net.count(/media_publish/), 1);
   });
-  await test('Instagram retries by itself when Instagram hiccups (2207076)', async () => {
+  await test('Instagram: a 2207076 failure is retried with a fresh Instagram-safe copy (not the same file)', async () => {
     fakeMeta({ reelStatus: ['Error: Media upload has failed with error code 2207076', 'FINISHED'] });
-    const r = await P.publish('instagram', ctx(videoMedia()).ctx);
+    const c = ctx(videoMedia()); const r = await P.publish('instagram', c.ctx);
     eq(r.url, 'https://instagram.com/p/IGM'); eq(net.count(/IG\/media$/, 'POST'), 2, 'second attempt made');
+    assert(fs.existsSync(VID + '.ig.mp4'), 'safe copy made'); assert(/safe copy|Instagram-safe/.test(c.warnings.join(' ')), c.warnings.join(' | '));
+    fs.rmSync(VID + '.ig.mp4', { force: true });
   });
-  await test('Instagram gives up after 3 tries with a plain-English message', async () => {
+  await test('Instagram: if the safe copy fails too, it goes through Facebook', async () => {
+    fakeMeta({ reelStatus: ['Error: Media upload has failed with error code 2207076', 'Error: Media upload has failed with error code 2207076', 'FINISHED'] });
+    const c = ctx(videoMedia()); const r = await P.publish('instagram', c.ctx);
+    eq(r.url, 'https://instagram.com/p/IGM'); assert(net.calls.some(x => /video_url=/.test(x.body)), 'used video_url'); eq(net.count(new RegExp(`${G}/V1`), 'DELETE'), 1, 'hidden Facebook copy deleted');
+    fs.rmSync(VID + '.ig.mp4', { force: true });
+  });
+  await test('Instagram gives up only after 3 different ways, with the file details', async () => {
     fakeMeta({ reelStatus: ['Error: Media upload has failed with error code 2207076'] });
-    await rejects(P.publish('instagram', ctx(videoMedia()).ctx), /Instagram-side problem/);
-    eq(net.count(/IG\/media$/, 'POST'), 3);
+    const e = await rejects(P.publish('instagram', ctx(videoMedia()).ctx), /couldn't process this video, even after trying 3 different ways/);
+    assert(/1080×1920, H\.264/.test(e.message), e.message); eq(net.count(/IG\/media$/, 'POST'), 3);
+    fs.rmSync(VID + '.ig.mp4', { force: true });
+  });
+  await test('Instagram: a file with its index at the end is fixed first (no re-encode)', async () => {
+    const t = path.join(TMP, 'tail.mp4'); moovToEnd(VID, t);
+    assert(!igcopy.videoInfo(t).moovFirst, 'fixture has moov at end');
+    fakeMeta(); const m = { ...videoMedia(), videoPath: t, videoSize: fs.statSync(t).size };
+    await P.publish('instagram', ctx(m).ctx);
+    assert(fs.existsSync(t + '.fs.mp4') && igcopy.videoInfo(t + '.fs.mp4').moovFirst, 'fast-start copy used');
+    const up = net.calls.find(x => /ig-api-upload/.test(x.url)); eq(up.headers.file_size, String(fs.statSync(t + '.fs.mp4').size));
+  });
+  await test('Instagram: no converter on this computer + a file IG can\'t take = goes through Facebook', async () => {
+    const h = path.join(TMP, 'pcm.mov'); ff('-f', 'lavfi', '-i', 'testsrc2=s=1080x1920:r=30:d=1', '-f', 'lavfi', '-i', 'sine=d=1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'pcm_s16le', '-shortest', h);
+    const real = igcopy.findTool; igcopy.findTool = () => null;
+    try {
+      fakeMeta(); const c = ctx({ ...videoMedia(), videoPath: h, videoSize: fs.statSync(h).size, videoMime: 'video/quicktime' });
+      const r = await P.publish('instagram', c.ctx);
+      eq(r.url, 'https://instagram.com/p/IGM'); eq(net.count(/ig-api-upload/), 0, 'no direct upload'); assert(/through Facebook/.test(c.warnings.join(' ')), c.warnings.join(' | '));
+    } finally { igcopy.findTool = real; }
   });
   await test('Instagram falls back to handing the video over through Facebook', async () => {
     fakeMeta({ rupload: 400 });
@@ -281,6 +321,17 @@ async function rejects(p, re) { try { await p; } catch (e) { assert(re.test(e.me
   await test('Video inspector reads size, codec and fps', async () => {
     const i = igcopy.videoInfo(VID); eq(i.width, 1080); eq(i.height, 1920); eq(i.codec, 'avc1'); assert(Math.round(i.fps) === 30, 'fps ' + i.fps);
     assert(!igcopy.needsCopy(i, fs.statSync(VID).size), 'a normal 1080p H.264 file needs no copy');
+    eq(i.audio.codec, 'mp4a'); assert(i.moovFirst, 'index first');
+  });
+  await test('Video inspector flags 10-bit/4:2:2 color and PCM / 96 kHz audio', async () => {
+    const h = path.join(TMP, 'pro.mov'); ff('-f', 'lavfi', '-i', 'testsrc2=s=1080x1920:r=30:d=1', '-f', 'lavfi', '-i', 'sine=d=1:r=96000', '-c:v', 'libx264', '-pix_fmt', 'yuv422p', '-c:a', 'pcm_s24le', '-shortest', h);
+    const i = igcopy.videoInfo(h); assert(igcopy.needsCopy(i, fs.statSync(h).size), 'flagged'); const w = igcopy.why(i, fs.statSync(h).size);
+    assert(/4:2:2/.test(w) && /audio/.test(w), w);
+  });
+  await test('Fast-start fix keeps every frame and sample identical', async () => {
+    const t = path.join(TMP, 'tail2.mp4'); moovToEnd(VID, t); const f = await igcopy.fastStart(t);
+    const md5 = x => execFileSync('ffmpeg', ['-v', 'error', '-i', x, '-f', 'framemd5', '-']).toString();
+    eq(md5(f), md5(VID)); eq(await igcopy.fastStart(VID), null, 'already fine: left alone');
   });
   await test('HEVC 120 fps video gets an Instagram copy', async () => {
     const h = path.join(TMP, 'h.mp4'); ff('-f', 'lavfi', '-i', 'testsrc2=s=1080x1920:r=120:d=1', '-c:v', 'libx265', '-tag:v', 'hvc1', '-x265-params', 'log-level=error', '-pix_fmt', 'yuv420p', h);
